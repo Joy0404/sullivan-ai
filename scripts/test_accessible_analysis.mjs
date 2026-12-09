@@ -63,3 +63,17 @@ console.log('Complete lesson before focus guidance, explicit stop, reader-only d
   assert.equal(media.plays,0);assert.equal(media.paused,true);assert.equal(media.wantsPlayback,false);announcer.cancel();
 }
 console.log('Queued focus guidance cannot resume video after a narration failure PASS');
+for(const connected of [false,true]){
+  utterances=[];
+  const {announcer}=fixture();announcer.lessonReady=()=>connected;
+  announcer.say('현재 시점의 준비된 설명');await flush();
+  const first=utterances[0];
+  announcer.status('저장했습니다');announcer.say('다음 항목');announcer.say('마지막 버튼');
+  assert.equal(utterances.length,1);
+  first.onend();await flush();
+  assert.equal(utterances.at(-1).text,'마지막 버튼');
+  utterances.at(-1).onend();await flush();
+  assert.equal(utterances.at(-1).text,'저장했습니다');
+  announcer.cancel();await flush();
+}
+console.log('Button names finish before latest focus and status on both speech paths PASS');

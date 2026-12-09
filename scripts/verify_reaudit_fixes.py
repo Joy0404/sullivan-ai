@@ -210,7 +210,7 @@ def forms_focus(guardian,student,output):
     student_control(student, '#paragraph-form [name=query]').fill('다음 문장');student_control(student, '#paragraph-form button').click();expect(student.locator('#reader-description')).to_contain_text('둘째 문단 다음 문장')
     selected=student.locator('#sentence-selection').input_value()
     checked('R15',selected==controls.nth(3).get_attribute('data-sentence-id'),{'sentence_texts':controls.count(),'selected_sentence':selected,'paragraph_cursor_synced':True})
-    student_control(student, '#voice-consent').check();student.evaluate('()=>{window.SpeechRecognition=class{start(){window.__started=true;this.onstart?.();}stop(){this.onresult?.({results:[[{transcript:"1문단 밑줄 표시"}]]});this.onend?.();}abort(){}};}')
+    student_control(student, '#voice-consent').check();student.evaluate('()=>{window.SpeechRecognition=class{start(){window.__started=true;this.onstart?.();}stop(){this.onresult?.({results:[Object.assign([{transcript:"1문단 밑줄 표시"}],{isFinal:true})]});this.onend?.();}abort(){}};}')
     student_control(student, '#paragraph-selection').select_option(index=0)
     student_control(student, '#selected-read').focus();student.keyboard.down('Space');student.wait_for_function('()=>window.__started===true',timeout=4500);student.keyboard.up('Space')
     expect(student.locator('#selected-underline')).to_have_attribute('aria-pressed','true')

@@ -114,6 +114,7 @@ export class StudentMedia {
     this.video.append(track); track.track.mode = enabled ? 'showing' : 'hidden';
   }
   reset() {
+    this.onReset?.();
     this.pendingLocal?.();
     this.generation++; this.ready = false;this.cancelPendingPlay();this.wantsPlayback=false;
     this.fence++; this.video.pause();

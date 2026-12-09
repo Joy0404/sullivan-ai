@@ -68,20 +68,56 @@ export class StudentSpeech {
 // UI guidance must work before selecting a lecture and without a media lease.
 export class StudentAnnouncer {
   constructor(settings, report, busy=()=>false){this.settings=settings;this.report=report;this.busy=busy;this.generation=0;this.utterance=null;}
-  cancel(preserve=false){if(this.delegated){this.delegated=false;this.lessonSpeaker?.cancel(preserve);}this.generation++;clearTimeout(this.timer);if(this.utterance){this.utterance.onend=this.utterance.onerror=this.utterance.onstart=null;this.utterance=null;globalThis.speechSynthesis?.cancel();}}
+  cancel(preserve=false){
+    this.waitingFocus=null;
+    this.waitingStatus=null;
+    clearTimeout(this.timer);
+    if(this.delegated){
+      this.delegated=false;
+      this.lessonSpeaker?.cancel(preserve);
+    }
+    this.generation++;
+    if(this.utterance){
+      this.utterance.onend=this.utterance.onerror=this.utterance.onstart=null;
+      this.utterance=null;
+      globalThis.speechSynthesis?.cancel();
+    }
+  }
+  status(text){
+    this.waitingStatus=text;
+    this.finishGuidance(this.generation);
+  }
+  finishGuidance(ticket){
+    if(ticket!==this.generation || this.utterance || this.delegated)return;
+    if(this.lessonSpeaker?.active){
+      clearTimeout(this.timer);
+      this.timer=setTimeout(()=>this.finishGuidance(ticket),100);
+      return;
+    }
+    const focus=this.waitingFocus, status=this.waitingStatus;
+    this.waitingFocus=null;
+    this.waitingStatus=null;
+    if(focus){
+      this.say(focus);
+      this.waitingStatus=status;
+    }else if(status)this.say(status);
+  }
   say(text,{force=false}={}){
     const settings=this.settings();
     if(settings.reader_mode||(!force&&!settings.focus_voice)||this.busy()||!String(text).trim())return;
-    this.cancel(true);const ticket=this.generation;
-    if(this.lessonSpeaker?.active&&this.lessonSpeaker.purpose==='lesson'){
-      // Finish the current lesson/hold notice, then announce the latest focus.
-      // Focus movement must not silently discard the rest of a description.
-      const later=()=>{if(ticket!==this.generation)return;if(this.lessonSpeaker.active)this.timer=setTimeout(later,100);else this.say(text,{force});};
-      this.timer=setTimeout(later,100);return;
+    if(!force && (this.utterance||this.delegated)){
+      this.waitingFocus=text;
+      return;
     }
+    if(this.lessonSpeaker?.active && this.lessonSpeaker.purpose==='lesson'){
+      this.waitingFocus=text;
+      this.finishGuidance(this.generation);
+      return;
+    }
+    this.cancel(true);const ticket=this.generation;
     if(this.lessonReady?.()){
       this.delegated=true;
-      this.lessonSpeaker.say(text,{purpose:'guidance'}).catch(error=>{if(ticket===this.generation)this.report(error.message);}).finally(()=>{if(ticket===this.generation)this.delegated=false;});return;
+      this.lessonSpeaker.say(text,{purpose:'guidance'}).catch(error=>{if(ticket===this.generation)this.report(error.message);}).finally(()=>{if(ticket===this.generation){this.delegated=false;this.finishGuidance(ticket);}});return;
     }
     if(!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance){this.report('앱 음성을 지원하지 않는 브라우저입니다. 외부 스크린리더를 사용하세요.');return;}
     const utterance=new SpeechSynthesisUtterance(String(text).slice(0,1200));this.utterance=utterance;
@@ -91,7 +127,7 @@ export class StudentAnnouncer {
     if(voice)utterance.voice=voice;
     const finish=()=>{if(ticket!==this.generation)return;clearTimeout(this.timer);this.utterance=null;};
     utterance.onstart=()=>{if(ticket===this.generation){clearTimeout(this.timer);this.report('앱 음성 안내가 켜져 있습니다.');this.timer=setTimeout(()=>{if(ticket===this.generation){this.cancel();this.report('음성 안내가 지연되어 중지했습니다.');}},30000);}};
-    utterance.onend=finish;
+    utterance.onend=()=>{finish();this.finishGuidance(ticket);};
     utterance.onerror=event=>{finish();if(ticket===this.generation&&!['canceled','interrupted'].includes(event.error))this.report('음성을 재생하지 못했습니다. 음성 안내 시작·시험을 누르고 Chrome 음소거와 출력 장치를 확인하세요.');};
     this.timer=setTimeout(()=>{if(ticket===this.generation){this.cancel();this.report('음성 시작을 확인하지 못했습니다. 음성 안내 시작·시험을 눌러 주세요.');}},2500);
     try{speechSynthesis.resume?.();speechSynthesis.speak(utterance);}catch{finish();this.report('음성을 시작하지 못했습니다. 음성 안내 시작·시험을 눌러 주세요.');}

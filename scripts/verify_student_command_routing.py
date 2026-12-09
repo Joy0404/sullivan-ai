@@ -102,7 +102,7 @@ def exercise(guardian, student, output):
           window.__spoken=[];
           document.querySelector('#voice-consent').checked=true;
           window.SpeechRecognition=class {start(){this.onstart?.();}abort(){}stop(){
-            this.onresult?.({results:[[{transcript:'핵융합이 멈추면 별은 어떻게 변해?'}]]});
+            this.onresult?.({results:[Object.assign([{transcript:'핵융합이 멈추면 별은 어떻게 변해?'}],{isFinal:true})]});
             const end=this.onend;end?.();end?.();
           }};
         }""")

@@ -1,10 +1,21 @@
+import {installPlayerKeys} from './player-keys.js';
 import {controlVideo} from './video-control.js';
 import {initializeRemoteLoginWorker} from './remote-login-worker.js';
 initializeRemoteLoginWorker();
 chrome.sidePanel.setPanelBehavior({openPanelOnActionClick: false}).catch(console.error);
+const pendingPanelFocus=new Map();
+chrome.runtime.onMessage.addListener((message,sender,respond)=>{
+  if(message?.type!=='student-panel-ready'||sender.url!==chrome.runtime.getURL('index.html'))return;
+  const requested=pendingPanelFocus.get(message.windowId);
+  respond({focus:requested!=null && Date.now()-requested<10000});
+  pendingPanelFocus.delete(message.windowId);
+});
 chrome.action.onClicked.addListener(tab=>{
   // Open during the actual action gesture, then focus the student document.
-  chrome.sidePanel.open({windowId:tab.windowId}).then(()=>chrome.runtime.sendMessage({type:'student-focus-panel'})).catch(console.error);
+  pendingPanelFocus.set(tab.windowId,Date.now());
+  chrome.sidePanel.open({windowId:tab.windowId})
+    .then(()=>chrome.runtime.sendMessage({type:'student-focus-panel',windowId:tab.windowId}))
+    .catch(()=>{}); // A cold panel will consume the request when its listener is ready.
 });
 const storage = chrome.storage.session;
 let queue = Promise.resolve();
@@ -60,7 +71,7 @@ async function handle(message) {
   const lease = playbackLease;
   if (!lease || lease.view !== message.view) throw new Error('다른 학습 화면에서 재생을 사용 중입니다. 이 화면에서 다시 연결하세요.');
   if (!Number.isSafeInteger(message.fence) || message.fence < lease.fence) throw new Error('중지한 재생 요청입니다.');
-  if (!['state', 'play', 'pause', 'seek', 'release', 'audio'].includes(message.action)) throw new Error('지원하지 않는 재생 조작입니다.');
+  if (!['state', 'play', 'pause', 'seek', 'release', 'audio', 'keyboard'].includes(message.action)) throw new Error('지원하지 않는 재생 조작입니다.');
   lease.fence = message.fence;
   await storage.set({playbackLease: lease});
   if (message.action === 'release') {
@@ -71,6 +82,15 @@ async function handle(message) {
   if(!samePage(tab.url==='about:blank'?tab.pendingUrl||tab.url:tab.url,lease.url))throw new Error('연결한 강의 주소가 변경됐습니다. 강의를 다시 연결하세요.');
   if(!lease.documentId){await locate(lease);await storage.set({playbackLease:lease});}
   const target = lease.documentId ? {tabId: lease.tabId, documentIds: [lease.documentId]} : {tabId: lease.tabId};
+  if(message.action==='keyboard'){
+    const main=await chrome.scripting.executeScript({target:{tabId:lease.tabId,frameIds:[0]},func:installPlayerKeys});
+    const documents=new Set(main.map(item=>item.documentId));
+    if(!documents.has(lease.documentId)){
+      await chrome.scripting.executeScript({target,func:installPlayerKeys});
+      documents.add(lease.documentId);
+    }
+    return {tabId:lease.tabId,documents:[...documents]};
+  }
   const [result] = await chrome.scripting.executeScript({target, func: controlVideo,
     args: [message.action, message.value ?? null, lease.frameUrl || lease.url]});
   if (result?.result?.error) throw new Error(result.result.error);

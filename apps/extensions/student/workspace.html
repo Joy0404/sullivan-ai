@@ -36,7 +36,7 @@
 <button id="short-summary" type="button">짧은 요약 듣기</button></section>
 <section id="task-find" hidden aria-labelledby="find-title"><h4 id="find-title" tabindex="-1">내용 찾기</h4><section aria-labelledby="selection-title"><h4 id="selection-title">선택한 원문 조작</h4>
 <label>문단 선택<select id="paragraph-selection"></select></label><label>문장 선택<select id="sentence-selection"></select></label><p id="selected-source" aria-live="off"></p>
-<div class="actions"><button id="selected-read" type="button">선택 문장 듣기</button><button id="selected-paragraph-read" type="button">선택 문단 듣기</button><button id="selected-jump" type="button">선택 위치로 강의 이동</button><button id="selected-underline" type="button" aria-pressed="false">선택 문단 밑줄</button><button id="selected-note" type="button">선택 문장에 필기</button></div></section>    <div id="material" tabindex="-1"></div>
+<div class="actions"><button id="selected-read" type="button">선택 문장 듣기</button><button id="selected-paragraph-read" type="button">선택 문단 듣기</button><button id="selected-jump" type="button">선택 위치로 강의 이동</button><button id="selected-underline" type="button" aria-pressed="false">선택 문단 밑줄</button><button id="selected-note" type="button">선택 문장에 필기</button></div></section>    <details><summary>준비된 자료 본문</summary><div id="material" tabindex="-1"></div></details>
     <section aria-labelledby="paragraph-title"><h4 id="paragraph-title" tabindex="-1">문단·문장 탐색</h4>
       <form id="paragraph-form"><label>탐색할 문단·문장<input name="query" required maxlength="300" placeholder="2문단, 다음 문장, 전체 흐름, 밑줄 친 문단"></label><button type="submit">지문 탐색·듣기</button></form>
       <div class="actions"><button id="read" type="button">준비된 자료 듣기</button><button id="read-underlined" type="button">밑줄 친 문단 듣기</button></div>
@@ -50,7 +50,7 @@
       <label class="check"><input id="speak-answer" type="checkbox" checked>답변을 앱 음성으로 듣기</label>
       <p id="answer-status" role="status" aria-atomic="true"></p><div id="chat-log" role="region" tabindex="-1" aria-label="학습 대화 결과"></div>
     </section>
-    <section aria-labelledby="review-title"><h4 id="review-title" tabindex="-1">복습 자료</h4><button id="read-review" type="button">복습 전체 듣기</button><div id="review"></div><button id="export-notes" type="button">기존 학습 자료·메모 내보내기</button></section>
+    <section aria-labelledby="review-title"><h4 id="review-title" tabindex="-1">복습 자료</h4><button id="read-review" type="button">복습 전체 듣기</button><details><summary>복습 내용 펼치기</summary><div id="review"></div></details><button id="export-notes" type="button">기존 학습 자료·메모 내보내기</button></section>
     <details><summary>설명의 근거와 보류 이유</summary><div id="evidence" tabindex="-1"><h4>설명 판단 근거</h4></div></details>
 </section></section>
 <section id="task-notes" hidden aria-labelledby="notes-title">
@@ -120,7 +120,7 @@
         <label class="check"><input id="space-enabled" type="checkbox" checked>Space 명령 사용 (1회 재생·정지, 2회 전체 중지, 3회 텍스트, 3초 음성)</label>
         <button type="submit">내 학습 설정 저장</button>
       </form>
-      <p>음성 선택·음높이·키보드 설정은 이 기기의 내 계정에 저장합니다. Tab과 Shift+Tab은 패널 안에서 순환하고 Shift만 눌러도 이전 항목으로 이동합니다. Esc로 키보드 모드를 해제할 수 있습니다. 음질은 설치된 브라우저 음성에 따라 다릅니다. 강의 사이트의 Space·방향키는 가로채지 않습니다. Chrome 확장 단축키 설정에서 패널 열기·전체 중지 키를 변경할 수 있습니다.</p>
+      <p>음성 선택·음높이·키보드 설정은 이 기기의 내 계정에 저장합니다. Tab과 Shift+Tab은 패널 안에서 순환하고 Shift만 눌러도 이전 항목으로 이동합니다. Esc로 키보드 모드를 해제할 수 있습니다. 음질은 설치된 브라우저 음성에 따라 다릅니다. 연결한 강의 플레이어에서도 Space 명령을 사용할 수 있습니다. 사이트 입력란과 버튼에서는 기존 키를 사용합니다. Chrome 확장 단축키 설정에서 패널 열기·전체 중지 키를 변경할 수 있습니다.</p>
     </details>
 <label class="check"><input id="voice-consent" type="checkbox">브라우저 음성 인식을 사용합니다. 브라우저의 음성 서비스에 음성이 전송될 수 있습니다.</label><button id="microphone-permission" type="button">마이크 허용·음성 명령 준비</button></section>
   <dialog id="text-dialog" aria-labelledby="text-dialog-title" aria-describedby="dialog-help"><h3 id="text-dialog-title">타자 명령</h3><p id="dialog-help">명령을 입력하고 Enter로 실행하세요. Esc는 취소입니다.</p><form id="dialog-form"><label>명령<input id="text-command" name="command" required maxlength="2000" aria-describedby="dialog-help"></label><button type="submit">실행</button><button id="close-dialog" type="button" class="secondary">취소</button></form></dialog>

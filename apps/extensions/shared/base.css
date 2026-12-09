@@ -49,3 +49,10 @@ summary { cursor: pointer; min-height: 44px; padding: 8px 0; font-weight: 600; }
 button:hover { background:var(--brand); border-color:var(--brand); color:var(--paper); }
 button.secondary:hover { background:var(--brand-soft); color:var(--ink); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto !important; } }
+
+/* Keep controls reachable in the narrow student panel without shrinking their hit areas. */
+@media(max-width:440px){
+  #workspace:has(#task-home) nav, #workspace:has(#task-home) .actions {gap:6px;margin-block:8px}
+  #workspace:has(#task-home) button {padding-inline:10px}
+  #workspace:has(#task-home) :is(section,details) {margin-bottom:14px}
+}

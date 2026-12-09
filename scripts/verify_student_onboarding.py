@@ -125,7 +125,7 @@ def exercise(guardian, student, output):
         student.evaluate("""()=>{
           window.__statusMessages=[];window.addEventListener('sullivan-status',e=>window.__statusMessages.push(e.detail.text));
           window.SpeechRecognition=class {start(){this.onstart?.();}abort(){}stop(){
-            this.onresult?.({results:[[{transcript:'현재 상태'}]]});const end=this.onend;end?.();end?.();
+            this.onresult?.({results:[Object.assign([{transcript:'현재 상태'}],{isFinal:true})]});const end=this.onend;end?.();end?.();
           }};
           document.querySelector('#voice-consent').checked=true;
         }""")

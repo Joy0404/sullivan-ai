@@ -42,7 +42,7 @@ def media_checks(guardian,student,output):
     student_control(student, '#voice-consent').check()
     student.evaluate("""() => {window.SpeechRecognition=class {
       start(){window.__voiceStarted=(window.__voiceStarted||0)+1;window.__recognition=this;this.onstart?.();}
-      stop(){this.onresult?.({results:[[{transcript:'영상 중지'}]]});this.onend?.();}
+      stop(){this.onresult?.({results:[Object.assign([{transcript:'영상 중지'}],{isFinal:true})]});this.onend?.();}
       abort(){}
     };}""")
     student_control(student, '#bookmark').focus();student.keyboard.down('Space')
