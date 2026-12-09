@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 
 from playwright.sync_api import expect
+from verify_extensions_browser import hold_voice_command
 import verify_extensions_browser as browser
 from verify_extensions_phase3 import video_fixture, SPEECH
 from verify_reaudit_fixes import Complete
@@ -129,12 +130,12 @@ def exercise(guardian, student, output):
           }};
           document.querySelector('#voice-consent').checked=true;
         }""")
-        enter('#voice');enter('#voice')
+        hold_voice_command(student);student.keyboard.up('Space')
         expect(student.locator('#practice-instruction')).to_contain_text('선택형 음성 입력 연습을 완료')
         assert student.evaluate("window.__statusMessages.filter(t=>t.includes('새 명령 대기')).length") == 1
         CHECKS['duplicate_final_recognition_runs_once'] = True
         student.evaluate("()=>{window.SpeechRecognition=class {start(){setTimeout(()=>this.onerror?.({error:'not-allowed'}),10);}abort(){}};}")
-        enter('#voice')
+        hold_voice_command(student);student.keyboard.up('Space')
         expect(student.locator('#text-dialog')).to_be_visible()
         expect(student.locator('#text-command')).to_be_focused()
         expect(student.locator('#interaction-result')).to_contain_text('실패')

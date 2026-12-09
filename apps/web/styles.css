@@ -527,7 +527,7 @@ button:disabled { cursor:not-allowed;  }
 .chat-message p { margin:0.2rem 0 0; white-space:pre-line; }
 .chat-message.assistant { align-self:flex-start; background:var(--brand-soft); border-bottom-left-radius:3px; }
 .chat-message.user { align-self:flex-end; color:var(--paper); background:var(--navy); border-bottom-right-radius:3px; }
-.chat-form { margin-top:0.8rem; display:grid; grid-template-columns:minmax(0, 1fr) 46px auto; gap:0.55rem; }
+.chat-form { margin-top:0.8rem; display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:0.55rem; }
 .chat-status { margin:0.55rem 0 0; color:var(--muted); font-size: 0.875rem; }
 .chat-tools h3 { margin-top:0; }
 .chat-prompts { display:grid; gap:0.55rem; }
@@ -841,3 +841,7 @@ details.transcript-card:not([open]) > :not(summary) { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Student command fields now have only the input and its submit action. */
+#agent-view :is(.command-input, .chat-form) { grid-template-columns: minmax(0, 1fr) auto; }
+#agent-view :is(.command-input, .chat-form) .primary { grid-column: auto; }

@@ -1,5 +1,5 @@
 // Runs only in this extension document; never installs handlers in lecture tabs.
-export function installStudentKeyboard({gesture, enabled, hasLesson, onError, seek, position, releasePanel, onFocus, active=()=>hasLesson(), outputActive=()=>false, emergencyStop=()=>{}, abortGesture=()=>{}}) {
+export function installStudentKeyboard({gesture, enabled, hasLesson, openTyped, onError, seek, position, releasePanel, onFocus, active=()=>hasLesson(), outputActive=()=>false, emergencyStop=()=>{}, abortGesture=()=>{}}) {
   const selector='button,a[href],input:not([type=hidden]),textarea,select,summary,[tabindex],[contenteditable=true]';
   const visible=e=>{
     if(!e?.getClientRects().length||e.closest('[hidden],[inert]')||getComputedStyle(e).visibility!=='visible'||e.matches(':disabled'))return false;
@@ -40,6 +40,11 @@ export function installStudentKeyboard({gesture, enabled, hasLesson, onError, se
     if(event.code!=='Space'&&event.key!=='Shift')cancelPending(event);
     if(event.key!=='Shift')shift=null;
     else if(!event.repeat&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&!textEntry(event.target))shift={target:event.target,code:event.code};
+    if(event.key==='Enter' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && active() && !modal()){
+      event.preventDefault();
+      if(!event.repeat)openTyped();
+      return;
+    }
     if(event.ctrlKey||event.altKey||event.metaKey)return;
     if(event.key==='Escape'&&!modal()){
       reset();contained=false;releasePanel();return;

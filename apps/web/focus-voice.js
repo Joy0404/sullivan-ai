@@ -107,10 +107,26 @@ window.SullivanFocusVoice = (() => {
     speech.rate=Number(document.getElementById('speech-rate').value)||profile?.rate||.95;
     speech.volume=Number(document.getElementById('speech-volume').value)||profile?.volume||.9;
     speech.pitch=profile?.pitch||1;
-    let started=false;
-    speech.onstart=()=>{if(current!==token)return;started=true;clearTimeout(watchdog);
+    let lastProgress=Date.now();
+    function checkProgress(){
+      if(current!==token || utterance!==speech)return;
+      // Some voices produce sound before Chrome reports onstart or onboundary.
+      const engine=window.speechSynthesis;
+      if((engine.speaking || engine.pending) && Date.now()-lastProgress<90000){
+        watchdog=setTimeout(checkProgress,2000);
+        return;
+      }
+      cancel({resume:true});
+      status('음성 재생을 확인하지 못했습니다. 다시 안내하려면 음성 시작·시험을 눌러 주세요.');
+    }
+    function progress(){
+      lastProgress=Date.now();
+      clearTimeout(watchdog);
+      watchdog=setTimeout(checkProgress,Math.max(12000,spoken.length*260));
+    }
+    speech.onboundary=()=>{if(current===token && utterance===speech)progress();};
+    speech.onstart=()=>{if(current!==token)return;progress();
       if(notice===initialNotice&&notice)notice.phase='started';
-      watchdog=setTimeout(()=>{if(current===token){cancel({resume:true});status('음성 안내가 지연되어 중지했습니다. 다시 안내하려면 음성 시작·시험을 눌러 주세요.');}},Math.min(120000,Math.max(12000,spoken.length*260)));
       if(!notice&&window.Portal?.user)status('브라우저에서 음성 재생을 시작했습니다. 소리가 없으면 탭 음소거와 출력 장치를 확인해 주세요.');};
     speech.onend=()=>{if(current!==token)return;clearTimeout(watchdog);utterance=null;if(notice===initialNotice&&notice)notice.phase='completed';releasePlayback();if(!notice&&window.Portal?.user)status('음성 재생 처리가 끝났습니다. 다음 버튼으로 이동할 수 있습니다.');};
     speech.onerror=e=>{if(current!==token)return;clearTimeout(watchdog);utterance=null;if(notice===initialNotice&&notice){notice.phase='failed';notice.error=e.error;}releasePlayback();if(['canceled','interrupted'].includes(e.error))return;
@@ -119,7 +135,7 @@ window.SullivanFocusVoice = (() => {
     try {
       // Resume explicitly: a paused synthesizer accepts utterances but produces no audio.
       window.speechSynthesis.resume();
-      watchdog=setTimeout(()=>{if(current===token&&!started){cancel({resume:true});status('음성 재생 시작이 확인되지 않습니다. 음성 시작·시험 버튼을 누르고 브라우저 음소거·출력 설정을 확인해 주세요.');}},1800);
+      watchdog=setTimeout(checkProgress,1800);
       window.speechSynthesis.speak(speech);
     }catch{cancel({resume:true});status('음성 재생을 시작하지 못했습니다. 브라우저의 음성 지원과 출력 설정을 확인해 주세요.');}
   }

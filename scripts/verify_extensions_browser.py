@@ -17,6 +17,19 @@ from browser_fixtures import offline_video_fixtures
 AXE_RESULTS = []
 
 
+def open_typed_command(page):
+    page.locator('#stop').focus()
+    for _ in range(3):
+        page.keyboard.press('Space')
+    expect(page.locator('#text-command')).to_be_focused()
+
+
+def hold_voice_command(page):
+    page.locator('#stop').focus()
+    page.keyboard.down('Space')
+    page.wait_for_timeout(3200)
+
+
 def student_control(page, selector):
     """Follow visible navigation buttons, including Back, to the requested control."""
     control = page.locator(selector) if isinstance(selector, str) else selector

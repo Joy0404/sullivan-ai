@@ -1,4 +1,5 @@
 """Real media/extension flow with a generated video and explicitly mocked speech/provider boundaries."""
+from verify_extensions_browser import open_typed_command
 from verify_extensions_browser import student_disclosure, student_control, student_role, student_text
 import asyncio
 import json
@@ -109,11 +110,11 @@ def exercise(guardian, student, output):
         assert student.evaluate("document.querySelector('#local-video').paused")
         student.evaluate('window.__holdSpeech=false')
         # First voice use requires an accessible consent dialog after exactly 3 seconds.
-        student_control(student, '#type-command').focus(); student.keyboard.down('Space')
+        student_control(student, '#stop').focus(); student.keyboard.down('Space')
         expect(student.locator('#voice-permission-dialog')).to_be_visible(timeout=4000)
         student.keyboard.up('Space'); student.keyboard.press('Escape')
-        expect(student.locator('#type-command')).to_be_focused()
-        student_control(student, '#type-command').click()
+        expect(student.locator('#stop')).to_be_focused()
+        open_typed_command(student)
         student_control(student, '#text-command').fill('강의 목록')
         student_control(student, '#dialog-form button[type=submit]').click()
         expect(student.locator('#home-title')).to_be_focused()

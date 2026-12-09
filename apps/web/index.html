@@ -315,8 +315,8 @@
           <p id="learner-playback-state" role="status">재생 준비 중</p>
           </section>
           <div class="student-command-block">
-            <div id="command-surface" tabindex="0" role="group" aria-label="수강 중 빠른 명령" aria-describedby="command-help"><strong>빠른 명령</strong><span class="command-shortcuts" aria-hidden="true"><span><kbd>Space 길게</kbd> 말하기</span><span><kbd>두 번</kbd> 중지</span><span><kbd>세 번</kbd> 타자</span></span></div>
-            <p id="command-help">학생 홈과 수강 화면 어디서든 입력칸 밖에서 Space를 길게 누르면 말하기, 두 번은 영상·요약 등 앱 음성 중지, 세 번은 타자 명령입니다. 이 영역으로 이동할 필요가 없습니다. 버튼에서 한 번 누르면 잠시 뒤 선택되고, Enter는 바로 선택합니다. 입력칸에서는 띄어쓰기를 유지하며 설명 중 두 번 누르면 멈춥니다. 왼쪽·오른쪽 방향키로 10초 이동합니다(입력 중 제외). 버튼 안내 동안 강의는 멈췄다가 이어집니다. 영상 내부 조작은 건너뜁니다.</p>
+            <div id="command-surface" tabindex="-1" role="group" aria-label="수강 중 빠른 명령" aria-describedby="command-help"><strong>빠른 명령</strong><span class="command-shortcuts" aria-hidden="true"><span><kbd>Space 길게</kbd> 말하기</span><span><kbd>두 번</kbd> 중지</span><span><kbd>세 번</kbd> 타자</span></span></div>
+            <p id="command-help">학생 홈과 수강 화면 어디서든 입력칸 밖에서 Space를 길게 누르면 말하기, 두 번은 영상·요약 등 앱 음성 중지, 세 번은 타자 명령입니다. Alt+Enter로도 타자 명령을 열 수 있습니다. 이 영역으로 이동할 필요가 없습니다. 버튼에서 한 번 누르면 잠시 뒤 선택되고, Enter는 바로 선택합니다. 입력칸에서는 띄어쓰기를 유지하며 설명 중 두 번 누르면 멈춥니다. 왼쪽·오른쪽 방향키로 10초 이동합니다(입력 중 제외). 버튼 안내 동안 강의는 멈췄다가 이어집니다. 영상 내부 조작은 건너뜁니다.</p>
           </div>
           </div>
           <nav class="learner-navigation" aria-label="학생 학습 기능">
@@ -444,7 +444,7 @@
                   <label for="navigation-command" class="sr-only">핵심 개념 탐색 명령</label>
                   <div class="command-input">
                     <input id="navigation-command" name="command" placeholder="예: 정명가도, 임진왜란 흐름, 주계열성" autocomplete="off" />
-                    <button id="voice-command" class="icon-button" type="button" aria-label="음성 명령 시작">●</button>
+
                     <button class="primary" type="submit">찾기</button>
                   </div>
                 </form>
@@ -474,7 +474,7 @@
                   <label for="paragraph-navigation-command" class="sr-only">긴 지문 문단 탐색 명령</label>
                   <div class="command-input">
                     <input id="paragraph-navigation-command" name="command" placeholder="예: 2문단, 다음 문단, 밑줄 친 문단 다시 들려줘" autocomplete="off" />
-                    <button id="paragraph-voice-command" class="icon-button" type="button" aria-label="문단 음성 명령 시작">●</button>
+
                     <button class="primary" type="submit">다시 듣기</button>
                   </div>
                 </form>
@@ -540,7 +540,7 @@
                 <form id="chat-form" class="chat-form">
                   <label for="chat-input" class="sr-only">Sullivan AI에게 요청하기</label>
                   <input id="chat-input" name="message" autocomplete="off" maxlength="500" placeholder="예: 이 강의를 3줄로 요약해서 읽어줘" />
-                  <button id="chat-voice" class="icon-button" type="button" aria-label="음성으로 요청하기">●</button>
+
                   <button class="primary" type="submit">보내기</button>
                 </form>
                 <p id="chat-status" class="chat-status" aria-live="polite">음성 입력 또는 키보드 입력을 사용할 수 있습니다.</p>

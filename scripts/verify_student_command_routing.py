@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 
 from playwright.sync_api import expect
+from verify_extensions_browser import open_typed_command, hold_voice_command
 import verify_extensions_browser as browser
 from verify_extensions_phase3 import video_fixture, SPEECH
 from verify_reaudit_fixes import Complete
@@ -87,7 +88,7 @@ def exercise(guardian, student, output):
         CHECKS['clear_stop_and_ambiguous_control_help_stay_local'] = True
 
         # Execute through the real text dialog, rather than only its shared handler.
-        enter('#type-command');expect(student.locator('#text-command')).to_be_focused()
+        open_typed_command(student);expect(student.locator('#text-command')).to_be_focused()
         student.locator('#text-command').fill(stop_question)
         before = len(requests);student.keyboard.press('Enter')
         expect(student.locator('#text-dialog')).not_to_be_visible()
@@ -106,7 +107,7 @@ def exercise(guardian, student, output):
             const end=this.onend;end?.();end?.();
           }};
         }""")
-        before = len(requests);enter('#voice');enter('#voice')
+        before = len(requests);hold_voice_command(student);student.keyboard.up('Space')
         expect(student.locator('#interaction-result')).to_have_text('강의 질문: 완료.')
         assert len(requests) == before + 1 and requests[-1]['message'] == stop_question
         assert student.evaluate('window.__spoken.length') == 0

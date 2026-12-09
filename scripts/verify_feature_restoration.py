@@ -3,7 +3,7 @@
 Speech/recognition/provider are explicit test doubles. No live microphone or paid API.
 Historical gap audit files are preserved separately.
 """
-from verify_extensions_browser import student_control, student_role, student_text
+from verify_extensions_browser import student_control, student_role, student_text, open_typed_command, hold_voice_command
 import json
 import os
 from unittest.mock import patch
@@ -26,15 +26,12 @@ def media_checks(guardian, student, output):
     repair.media_checks(guardian, student, output)
     assert student.evaluate('window.__readyCues')==1
     student_control(student, '#voice-consent').check()
-    for activation in ('click','Enter'):
-        count=student.evaluate('window.__voiceStarted')
-        if activation=='click':student_control(student, '#voice').click()
-        else:student_control(student, '#voice').focus();student.keyboard.press('Enter')
-        student.wait_for_function('(n)=>window.__voiceStarted===n+1',arg=count)
-        if activation=='click':student_control(student, '#voice').click()
-        else:student.keyboard.press('Enter')
-        expect(student.locator('#status')).to_contain_text('모두 중지')
-        assert student.evaluate('window.__voiceStarted')==count+1
+    count=student.evaluate('window.__voiceStarted')
+    hold_voice_command(student)
+    student.wait_for_function('(n)=>window.__voiceStarted===n+1',arg=count)
+    student.keyboard.up('Space')
+    expect(student.locator('#status')).to_contain_text('모두 중지')
+    assert student.evaluate('window.__voiceStarted')==count+1
     student_control(student, '#voice-consent').uncheck()
     student_control(student, '#access-mode').select_option('app')
     student.evaluate('window.__holdSpeech=true')
@@ -61,17 +58,17 @@ def media_checks(guardian, student, output):
         print('Checking cancel resume:',mode,flush=True)
         student.evaluate('document.querySelector("#local-video").currentTime=0')
         student_control(student, '#play').click();wait_paused(student,False)
-        if mode=='button':student_control(student, '#type-command').click()
+        if mode=='button':student.keyboard.press('Alt+Enter')
         else:
             student_control(student, '#bookmark').focus();repair.taps(student,3)
         expect(student.locator('#text-dialog')).to_be_visible()
         student.keyboard.press('Escape');expect(student.locator('#text-dialog')).to_be_hidden();wait_paused(student,False)
         student_control(student, '#stop').click()
     # Executing one dialog must not poison the next dialog's Cancel returnValue.
-    student_control(student, '#type-command').click();student_control(student, '#text-command').fill('영상 중지');student.keyboard.press('Enter')
+    open_typed_command(student);student_control(student, '#text-command').fill('영상 중지');student.keyboard.press('Enter')
     expect(student.locator('#text-dialog')).to_be_hidden()
     student_control(student, '#play').click();wait_paused(student,False)
-    student_control(student, '#type-command').click();student_control(student, '#close-dialog').click();wait_paused(student,False)
+    open_typed_command(student);student_control(student, '#close-dialog').click();wait_paused(student,False)
     student_control(student, '#stop').click()
     student_control(student, '#search-form [name=query]').fill('합의 원리');student_control(student, '#search-form button').click()
     student.evaluate('window.__spoken=[]')
@@ -141,7 +138,7 @@ def exercise(guardian,student,output):
     student_control(student, '#workspace-title').focus();repair.taps(student,3)
     expect(student.locator('#text-dialog')).to_be_visible()
     student_control(student, '#text-command').fill('사용법 알려줘');student.keyboard.press('Enter')
-    expect(student.locator('#onboarding-card')).to_be_visible();expect(student.locator('#voice')).to_be_visible()
+    expect(student.locator('#onboarding-card')).to_be_visible();expect(student.locator('#voice')).to_have_count(0)
     student_control(student, '#onboarding-done').click();expect(student.locator('#onboarding-card')).to_be_hidden()
     assert student.evaluate("async()=>{const{request}=await import('./client.js');return (await request('/local/me')).onboarded;}")
     # Guardian reset is consumed on the next student login, including reader mode notice.

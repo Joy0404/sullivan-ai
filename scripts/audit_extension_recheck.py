@@ -3,6 +3,7 @@
 Uses installed extensions, real decoded fixture media, disposable accounts and explicit
 speech/network/permission boundary doubles. A completed audit is not a passing product.
 """
+from verify_extensions_browser import open_typed_command
 from verify_extensions_browser import student_control
 import json
 from pathlib import Path
@@ -93,9 +94,9 @@ def media_probes(guardian,student,output):
     attempt('disabled_space_editor',disabled_space,['F65','F69']);reset(student)
 
     def stale_command():
-        student_control(student, '#type-command').click();student_control(student, '#text-command').fill('영상 중지');student.keyboard.press('Enter')
+        open_typed_command(student);student_control(student, '#text-command').fill('영상 중지');student.keyboard.press('Enter')
         expect(student.locator('#text-dialog')).to_be_hidden()
-        student_control(student, '#type-command').click();value=student.locator('#text-command').input_value()
+        open_typed_command(student);value=student.locator('#text-command').input_value()
         record('stale_command','새 명령창은 이전 실행 명령을 지운 빈 입력으로 시작',value,value=='',['F67'])
         student.keyboard.press('Escape')
     attempt('stale_command',stale_command,['F67']);reset(student)
@@ -163,7 +164,7 @@ def exercise(guardian,student,output):
     expect(student.locator('#lesson')).to_be_hidden()
     result=student.evaluate("""async()=>{const{command}=await import('./app.js');try{await command('배정된 강의 새로고침 버튼 눌러');return{ok:true};}catch(error){return{ok:false,error:error.message};}}""")
     record('home_button_command','강의 선택 전 표시된 홈 버튼 명령 실행',result,result['ok'],['F66'])
-    student_control(student, '#type-command').click();student.locator('#text-command').fill('1번 강의 열어줘');student.locator('#dialog-form button[type=submit]').click()
+    open_typed_command(student);student.locator('#text-command').fill('1번 강의 열어줘');student.locator('#dialog-form button[type=submit]').click()
     expect(student.locator('#lesson')).to_be_visible()
     record('home_open_numbered','홈 타자 명령으로 1번 강의 열기',student.locator('#lesson-title').inner_text(),True,['F66'])
     student_control(student, '#access-mode').select_option('reader')

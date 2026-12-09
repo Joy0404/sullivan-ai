@@ -2,9 +2,10 @@
 
 시각장애 학생의 수강과 보호자의 강의 준비·배정을 분리한 앱입니다. 작업 기준 브랜치는 `main`입니다. 0.4.9 제출본의 실행·학생/보호자 설치는 [제출본 설치 안내](docs/SUBMISSION_INSTALL.md), 수정 내용과 검증 한계는 [제출 검증 보고](docs/EXTENSION_SUBMISSION_REPORT.md)를 참고하세요.
 
-## AI동행 부스 운영진용 0.4.11
+## AI동행 부스 운영진용 0.4.12
 
-- [부스 설치 ZIP](dist/submission/sullivan-submission-0.4.11.zip)
+- [부스 설치 ZIP](dist/submission/sullivan-submission-0.4.12.zip)
+- [엘리스 운영진 전달문](docs/FESTIVAL_HANDOFF.md)
 - [기존 제출본과 달라진 점](docs/FESTIVAL_CHANGES.md)
 - [전체 HTML 사용 설명서](docs/FESTIVAL_OPERATOR_GUIDE.html) · ZIP 안의 같은 파일을 Chrome에서 열어 주세요.
 

@@ -1,0 +1,16 @@
+{
+  "voices": 180,
+  "starts": 10,
+  "ends": 9,
+  "errors": [],
+  "idle_button_completed": true,
+  "completed_before_connection": [
+    "현재 시점에 자유 필기 시작",
+    "현재 시점의 준비된 설명"
+  ],
+  "completed_after_connection": [
+    "현재 시점의 준비된 설명",
+    "짧은 요약 듣기"
+  ],
+  "verification": "native_start_and_end_observed"
+}

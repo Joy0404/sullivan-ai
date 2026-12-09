@@ -8,7 +8,7 @@
 <label>읽기 방식<select id="access-mode"><option value="app">앱 음성 안내</option><option value="reader">VoiceOver·NVDA 등 외부 스크린리더</option><option value="silent">초점·상태 음성 끄기</option></select></label>
 <div class="actions"><button id="voice-test" type="button">음성 안내 시작·시험</button><button id="panel-keyboard" type="button" class="secondary">패널 키보드 모드 사용 중</button></div>
 <p id="speech-status" role="status" aria-atomic="true">Tab은 다음 항목, Shift 또는 Shift+Tab은 이전 항목입니다. Esc는 패널 키보드 모드 해제, F6는 Chrome 영역 이동입니다.</p>
-<p>강의에서 Space 한 번: 재생·정지 / 두 번: 영상·음성·진행 기능 중지 / 세 번: 텍스트 명령 / 3초 누르기: 음성 명령. 버튼 실행은 Enter를 사용하세요. 입력칸과 체크 상자의 Space는 기본 동작을 유지합니다.</p></section>
+<p>강의에서 Space 한 번: 재생·정지 / 두 번: 영상·음성·진행 기능 중지 / 세 번: 텍스트 명령 / 3초 누르기: 음성 명령. 학생 화면에서는 Alt+Enter로도 타자 창을 엽니다. 버튼 실행은 Enter를 사용하세요. 입력칸과 체크 상자의 Space는 기본 동작을 유지합니다.</p></section>
 <p id="status" role="status"></p><p id="error" role="alert"></p>
 <section aria-labelledby="remote-access-title"><h2 id="remote-access-title" tabindex="-1">보호자 로그인 지원</h2>
 <p id="remote-login-help">처음 한 번 가입·로그인하고 보호자 연결을 승인하세요. 이 기기에서 로그인 지원도 허용하면, 다음부터 보호자가 학생 이름을 골라 로그인할 수 있습니다. 로그아웃 후에도 허용한 이 Chrome 기기에서 작동합니다. 지원 해제로 언제든 중지할 수 있습니다. Chrome이 꺼져 있거나 기기가 잠자기 상태면 다시 켠 뒤 요청을 확인합니다.</p>
@@ -59,7 +59,7 @@
 
   <section id="onboarding-card" hidden aria-labelledby="onboarding-title"><h3 id="onboarding-title" tabindex="-1">학생 사용법</h3><button id="show-practice" type="button">짧은 조작 연습 열기</button><div id="onboarding-copy">
     <p>Tab은 다음, Shift 또는 Shift+Tab은 이전 항목입니다. Enter로 버튼을 실행합니다. Esc는 패널 키보드 모드를 해제하고 F6로 Chrome 영역을 이동할 수 있습니다.</p>
-    <p>홈과 수강 화면에서 Space 한 번은 영상 재생·정지, 두 번은 영상·음성·진행 기능 중지, 세 번은 텍스트 명령입니다. 3초 누른 채 명령을 말하고 떼면 실행합니다. 처음 한 번 마이크 동의·허용이 필요합니다.</p>
+    <p>홈과 수강 화면에서 Space 한 번은 영상 재생·정지, 두 번은 영상·음성·진행 기능 중지, 세 번은 타자 명령입니다. 학생 화면에서는 Alt+Enter로도 타자 명령을 열 수 있습니다. 3초 누른 채 명령을 말하고 떼면 실행합니다. 처음 한 번 마이크 동의·허용이 필요합니다.</p>
     <p>강의 목록, 1번 강의 열어줘, 영상 재생, 세 줄 요약, 다음 문단, 원래 듣던 곳으로, 학습 기록, 사용법처럼 말하거나 입력하세요. 입력칸의 Space는 띄어쓰기이며 설명이나 요청 중 두 번 누르면 중지합니다.</p>
     <p>원본 파일은 학생 기기에 따로 전달받아 선택합니다. 식별이 일치해야 자동 해설을 켭니다. 소리가 없으면 음성 안내 시작·시험을 누르세요. 외부 스크린리더는 읽기 방식에서 선택합니다.</p>
     <p>강의가 없으면 보호자의 배정과 공개 상태를 확인하고 목록을 새로고침하세요. 저장 실패 시 학습 기록 다시 저장 버튼으로 재시도하세요. 새 필기는 이 기기에 초안을 보존하며 다시 저장할 수 있습니다. 기존 메모·위치·북마크·밑줄도 그대로 보존합니다. API 키·비밀번호·원본을 문의 메시지로 보내지 마세요.</p>
@@ -165,14 +165,14 @@
       <p>음성 선택·음높이·키보드 설정은 이 기기의 내 계정에 저장합니다. Tab과 Shift+Tab은 패널 안에서 순환하고 Shift만 눌러도 이전 항목으로 이동합니다. Esc로 키보드 모드를 해제할 수 있습니다. 음질은 설치된 브라우저 음성에 따라 다릅니다. 연결한 강의 플레이어에서도 Space 명령을 사용할 수 있습니다. 사이트 입력란과 버튼에서는 기존 키를 사용합니다. Chrome 확장 단축키 설정에서 패널 열기·전체 중지 키를 변경할 수 있습니다.</p>
     </details>
 <label class="check"><input id="voice-consent" type="checkbox">브라우저 음성 인식을 사용합니다. 브라우저의 음성 서비스에 음성이 전송될 수 있습니다.</label><button id="microphone-permission" type="button">마이크 허용·음성 명령 준비</button></section>
-<div data-screen-persist class="actions"><button id="stop" type="button">영상·해설 모두 중지</button><button id="type-command" type="button">타자 명령 창 열기</button><button id="voice" type="button">음성 명령 시작</button></div><h3 class="screen-reader-only" id="command-title" tabindex="-1">음성·타자 명령</h3><p data-screen-persist id="voice-status" role="status" aria-atomic="true"></p>
+<div data-screen-persist class="actions"><button id="stop" type="button">영상·해설 모두 중지</button></div><h3 class="screen-reader-only" id="command-title" tabindex="-1">음성·타자 명령</h3><p data-screen-persist id="voice-status" role="status" aria-atomic="true"></p>
 <p data-screen-persist id="reader-description" role="status" aria-atomic="true"></p>
 <div data-screen-persist class="actions"><button id="current-status" type="button">현재 상태</button><button id="context-help" type="button">도움말</button></div>
 <p data-screen-persist id="interaction-result" aria-live="off"></p>
   <dialog id="text-dialog" aria-labelledby="text-dialog-title" aria-describedby="dialog-help"><h3 id="text-dialog-title">타자 명령</h3><p id="dialog-help">명령을 입력하고 Enter로 실행하세요. Esc는 취소입니다.</p><form id="dialog-form"><label>명령<input id="text-command" name="command" required maxlength="2000" aria-describedby="dialog-help"></label><button type="submit">실행</button><button id="close-dialog" type="button" class="secondary">취소</button></form></dialog>
-  <dialog id="voice-permission-dialog" aria-labelledby="voice-permission-title" aria-describedby="voice-permission-help"><h3 id="voice-permission-title">음성 명령을 위한 마이크 허용</h3><p id="voice-permission-help">음성 명령은 Chrome의 음성 서비스로 음성이 전송될 수 있습니다. 동의하면 마이크 권한을 요청하고 음성 명령을 시작합니다. 타자 명령은 Space 세 번으로 사용할 수 있습니다.</p><button id="allow-voice" type="button">동의하고 마이크 허용·음성 명령 시작</button><button id="cancel-voice-permission" type="button" class="secondary">취소</button></dialog>
+  <dialog id="voice-permission-dialog" aria-labelledby="voice-permission-title" aria-describedby="voice-permission-help"><h3 id="voice-permission-title">음성 명령을 위한 마이크 허용</h3><p id="voice-permission-help">음성 명령은 Chrome의 음성 서비스로 음성이 전송될 수 있습니다. 동의하면 마이크 권한을 요청합니다. 허용 뒤 Space를 다시 3초 누르고 준비 소리가 들리면 말하세요. 타자 명령은 Space 세 번으로 사용할 수 있습니다.</p><button id="allow-voice" type="button">동의하고 마이크 허용</button><button id="cancel-voice-permission" type="button" class="secondary">취소</button></dialog>
 </section>
 </div>
 
 
-</main><footer><p>Sullivan AI · 0.4.11</p></footer></body></html>
+</main><footer><p>Sullivan AI · 0.4.12</p></footer></body></html>

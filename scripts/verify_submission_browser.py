@@ -27,24 +27,25 @@ def exercise(guardian,student,output):
       window.__buttonEnds=[];window.__nativeProbe={voices:speechSynthesis.getVoices().length,starts:0,ends:0,errors:[]};
       const speak=speechSynthesis.speak.bind(speechSynthesis);window.__nativeSpeak=speak;
       speechSynthesis.speak=u=>{const start=u.onstart,end=u.onend,error=u.onerror;
-        u.onstart=e=>{window.__nativeProbe.starts++;start?.(e);};u.onend=e=>{window.__nativeProbe.ends++;window.__buttonEnds.push(u.text);end?.(e);};
+        u.onstart=e=>{window.__nativeProbe.starts++;start?.(e);};u.onend=e=>{window.__nativeProbe.ends++;window.__buttonEnds.push({text:u.text,lang:u.voice?.lang||u.lang,index:e?.charIndex});end?.(e);};
         u.onerror=e=>{window.__nativeProbe.errors.push(e.error);error?.(e);};return speak(u);};
     }''')
     student_control(student, '#voice-test').click()
     try:student.wait_for_function('()=>window.__nativeProbe.ends>0',timeout=20000)
     except PlaywrightTimeout:pass
-    # Move focus once, then leave the button entirely idle until native synthesis ends.
-    student_control(student, '#type-command').focus()
-    try:
-        student.wait_for_function("()=>window.__buttonEnds.includes('타자 명령 창 열기')",timeout=30000)
-        native_tts['idle_button_completed']=True
-    except PlaywrightTimeout:
-        native_tts['idle_button_completed']=False
-    native_tts.update(student.evaluate('window.__nativeProbe'))
-    native_tts['verification']='native_start_and_end_observed' if native_tts['starts'] and native_tts['ends'] else 'not_verified'
-    (output/'native-tts-probe.json').write_text(json.dumps(native_tts,ensure_ascii=False,indent=2)+'\n')
-    student.evaluate('speechSynthesis.cancel()');student_control(student, '#access-mode').select_option('silent')
-    student.evaluate(SPEECH)
+    # Observe the real engine until the exact Korean name ends, with no follow-up key.
+    completed=[]
+    def check_idle_name(selector):
+        control=student_control(student,selector)
+        mark=student.evaluate('window.__buttonEnds.length')
+        name=control.inner_text().strip()
+        control.focus()
+        expect(control).to_be_focused()
+        student.wait_for_function('([mark,name])=>window.__buttonEnds.slice(mark).some(e=>e.text===name && e.lang.startsWith("ko"))',arg=[mark,name],timeout=45000)
+        completed.append(name)
+    for selector in ['#new-note','#describe']:
+        check_idle_name(selector)
+    student_control(student, '#access-mode').select_option('silent')
     guardian.locator('#assign-form [name=sample]').select_option('accessibility')
     guardian.locator('#assign-submit').focus();guardian.keyboard.press('Enter')
     expect(guardian.locator('#lectures')).to_contain_text('사전 준비 샘플')
@@ -58,6 +59,15 @@ def exercise(guardian,student,output):
     media_posts=[];student.on('request',lambda request:media_posts.append(request.url) if request.method=='POST' and 'multipart/form-data' in request.headers.get('content-type','') else None)
     student_control(student, '#connect-file').click();expect(student.locator('#connection')).to_contain_text('분석한 원본과 일치')
     record('SUB02.local_demo_decodes_without_upload',{'raw_media_posts':len(media_posts)})
+    student_control(student, '#access-mode').select_option('app')
+    check_idle_name('#describe')
+    check_idle_name('#short-summary')
+    native_tts.update(student.evaluate('window.__nativeProbe'))
+    native_tts.update(idle_button_completed=True,completed_before_connection=completed[:2],
+                      completed_after_connection=completed[2:],verification='native_start_and_end_observed')
+    (output/'native-tts-probe.json').write_text(json.dumps(native_tts,ensure_ascii=False,indent=2)+'\n')
+    student_control(student, '#access-mode').select_option('silent')
+    student.evaluate(SPEECH)
     student_disclosure(student, '음성·해설·키보드 설정')
     student_control(student, '#preferences-form [name=reader_mode]').uncheck();student_control(student, '#preferences-form [name=auto_description]').check()
     student_control(student, '#preferences-form [name=focus_voice]').uncheck();student_control(student, '#preferences-form button[type=submit]').click()

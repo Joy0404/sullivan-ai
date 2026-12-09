@@ -3,6 +3,7 @@
 Video decoding, API, DB and worker are real. Speech/recognition and delayed
 transport/permissions are explicit test boundaries; no paid service or user DB.
 """
+from verify_extensions_browser import open_typed_command
 from verify_extensions_browser import student_disclosure, student_control, student_text
 import argparse
 from base64 import b64encode
@@ -217,13 +218,13 @@ def forms_focus(guardian,student,output):
     checked('R16',student.evaluate('document.activeElement.id')=='selected-read',student.evaluate('document.activeElement.outerHTML'))
     student.reload();expect(student.locator('#lectures button')).to_have_count(2)
     held=[];student.route('**/extension/v1/student/lectures/*',lambda route:held.append(route));student_control(student, '#lectures button').first.click();student.wait_for_timeout(100);assert held
-    student_control(student, '#type-command').click();student.locator('#text-command').fill('입력 중');held[0].continue_()
+    open_typed_command(student);student.locator('#text-command').fill('입력 중');held[0].continue_()
     expect(student.locator('#lectures button').first).not_to_have_attribute('aria-busy','true')
     # Opening the command dialog explicitly stops/cancels an in-flight open.
     expect(student.locator('#lesson')).to_be_hidden()
     checked('R17',student.locator('#text-command').evaluate('e=>e===document.activeElement'),student.evaluate('document.activeElement.id'))
     student.keyboard.press('Escape')
-    expect(student.locator('#type-command')).to_be_focused()
+    expect(student.locator('#stop')).to_be_focused()
     student.unroute('**/extension/v1/student/lectures/*')
     student_control(student, '#lectures button').first.focus();student.route('**/local/lectures',lambda route:route.fulfill(status=200,content_type='application/json',body='[]'))
     student.evaluate('document.querySelector("#refresh").click()');expect(student.locator('#lectures button')).to_have_count(0)
@@ -233,7 +234,7 @@ def forms_focus(guardian,student,output):
     saves=[];student.route(f'**/local/lectures/{base["id"]}/progress',lambda route:saves.append(route))
     student_control(student, '#note').fill('저장 대기 중인 메모');student_control(student, f'#lectures button[data-lecture="{published["id"]}"]').click()
     student.wait_for_timeout(100);assert saves
-    student_control(student, '#type-command').click();student.locator('#text-command').fill('입력 유지')
+    open_typed_command(student);student.locator('#text-command').fill('입력 유지')
     for _ in range(60):
         while saves:saves.pop(0).continue_()
         if not student.locator(f'#lectures button[data-lecture="{published["id"]}"]').get_attribute('aria-busy'):break
@@ -241,7 +242,7 @@ def forms_focus(guardian,student,output):
     expect(student.locator('#lesson-title')).to_have_text(base['title']);expect(student.locator('#text-command')).to_be_focused()
     EXTRA['focus_during_delayed_save']={'passed':True,'focus':student.evaluate('document.activeElement.id'),'dialog_cancels_pending_open':True}
     student.keyboard.press('Escape')
-    expect(student.locator('#type-command')).to_be_focused()
+    expect(student.locator('#stop')).to_be_focused()
     student.unroute(f'**/local/lectures/{base["id"]}/progress');request(student,'/local/lectures/'+base['id']+'/progress','PUT',saved)
     request(guardian,'/local/lectures/'+published['id'],'DELETE')
     student_control(student, '#refresh').click();expect(student.locator('#lectures button')).to_have_count(1)

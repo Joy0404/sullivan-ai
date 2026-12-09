@@ -91,7 +91,7 @@ def verify_playback_and_voice() -> int:
         "history safety hold": any(g["action"] == "HOLD" and not g["safe_to_speak"] for g in catalog["history"]["snapshot"]["visual_gaps"]),
         "contextual concise narration": "contextFor" in narration and "compose" in narration and "SullivanNarration" in web,
         "voice preview": 'id="preview-voice"' in html and "음성 미리 듣기 후 자동 재생" in web,
-        "underlined paragraph replay": "resolveCommand" in passages and "underlinedParagraphIds" in web and 'id="paragraph-voice-command"' in html,
+        "underlined paragraph replay": "resolveCommand" in passages and "underlinedParagraphIds" in web and 'id="paragraph-navigation-form"' in html,
         "paragraph speech pauses playback": "replayParagraphs" in web and "speakWithPlaybackPause" in web,
         "separate paragraph quick commands": "$$('[data-command]')" in web and "data-paragraph-command" in html,
         "local lecture library": "indexedDB" in library and "video_blob" in web and 'id="saved-lecture-list"' in html,

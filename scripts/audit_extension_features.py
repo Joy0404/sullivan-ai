@@ -6,6 +6,7 @@ No provider keys, live recognition, or user databases are used.
 import json
 from pathlib import Path
 from playwright.sync_api import expect
+from verify_extensions_browser import open_typed_command
 from verify_extensions_browser import main
 import verify_student_repair as repair
 from verify_extensions_phase3 import exercise as phase3
@@ -54,7 +55,7 @@ def media_probes(guardian,student,output):
     student.locator('#stop').click()
     # Opening then cancelling typed entry originally restored prior playback.
     student.locator('#play').click();student.wait_for_function("() => !document.querySelector('#local-video').paused")
-    student.locator('#type-command').click();expect(student.locator('#text-dialog')).to_be_visible()
+    open_typed_command(student);expect(student.locator('#text-dialog')).to_be_visible()
     student.keyboard.press('Escape');student.wait_for_timeout(250)
     resumed=student.evaluate("!document.querySelector('#local-video').paused")
     record('cancel_resume','텍스트 명령 취소 후 이전 재생 복원',True,resumed,resumed,'최신 2회 중지는 별개. 아무 명령도 실행하지 않고 취소한 경우.')
@@ -106,8 +107,8 @@ def exercise(guardian,student,output):
     record('home_text','홈에서 Space 세 번 텍스트 명령',True,opened,opened)
     result=student.evaluate("""async()=>{const{command}=await import('./app.js');try{await command('사용법 알려줘');return {help:document.querySelector('#reader-description').textContent};}catch(e){return {error:e.message};}}""")
     record('home_help','강의 선택 전 사용법 명령','사용법 안내',result,not result.get('error') and bool(result.get('help')))
-    visible_voice=student.locator('#voice').is_visible()
-    record('home_voice','홈의 음성 명령 시작 버튼',True,visible_voice,visible_voice)
+    launchers=student.locator('#type-command,#voice').count()
+    record('home_voice','홈에서 중복 명령 버튼 제거',0,launchers,launchers==0)
     user=student.evaluate("async()=>{const{request}=await import('./client.js');return await request('/local/me');}")
     help_ui=student.locator('[id*=onboarding]').count()
     record('onboarding','최초 안내 및 보호자의 안내 다시 표시','사용법 안내 UI와 완료 처리',{'onboarded':user['onboarded'],'onboarding_controls':help_ui},help_ui>0,

@@ -22,7 +22,7 @@ from app.extension_access import digest, current, issue
 router = APIRouter(prefix='/extension/v1')
 auth_router = APIRouter(prefix='/extension/auth')
 Role = Literal['guardian', 'student']
-VERSION = '0.4.11'
+VERSION = '0.4.12'
 
 
 def production():

@@ -73,6 +73,10 @@ def main():
     page.keyboard.press('Shift');expect(page.locator('#text-command-input')).to_be_focused()
     page.keyboard.press('Shift+Tab');expect(page.locator('#close-text-command')).to_be_focused()
     page.keyboard.press('Escape');expect(page.locator('#command-surface')).to_be_focused()
+    expect(page.locator('#voice-command,#paragraph-voice-command,#chat-voice')).to_have_count(0)
+    page.locator('#learner-play').focus();page.keyboard.press('Alt+Enter')
+    expect(page.locator('#text-command-input')).to_be_focused()
+    page.keyboard.press('Escape');expect(page.locator('#learner-play')).to_be_focused()
     # Quick commands must also work at the initial playback-button focus.
     page.locator('#learner-play').focus()
     for _ in range(3):page.keyboard.press('Space')

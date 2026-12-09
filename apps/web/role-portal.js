@@ -662,6 +662,11 @@ window.Portal = (() => {
     else if(count===1&&origin?.matches('button:not(:disabled),a[href],summary,input[type="checkbox"],input[type="radio"]')&&origin.isConnected&&origin===document.activeElement&&origin.getClientRects().length)origin.click();
   },cancel:()=>{ui.gesturePending=false;gestureOrigin=null;stopVoice();}});
   document.addEventListener('keydown',e=>{
+    if(e.key==='Enter' && e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.isComposing && !e.defaultPrevented && ui.user?.role==='student' && !document.querySelector('dialog[open]')){
+      e.preventDefault();
+      if(!e.repeat){gesture.cancel();wasPlaying=isPlaybackRunning();typeDialog();}
+      return;
+    }
     if(e.code!=='Space'){editorStopAt=0;if(ui.gesturePending||recognition)gesture.cancel();return;}
     if(e.code!=='Space'||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing||
        ui.user?.role!=='student'||
@@ -704,8 +709,6 @@ window.Portal = (() => {
   }
   function syncChatChannel(){el('chat-log').setAttribute('aria-live',el('auto-speak-chat').checked&&!ui.readerMode?'off':'polite');}
   el('auto-speak-chat').addEventListener('change',syncChatChannel);
-  for(const id of ['voice-command','paragraph-voice-command','chat-voice']){el(id).textContent='타자';el(id).setAttribute('aria-label','타자 명령 입력');}
-  for(const id of ['voice-command','paragraph-voice-command','chat-voice'])el(id).addEventListener('click',e=>{e.stopImmediatePropagation();lastFocus=e.currentTarget;wasPlaying=isPlaybackRunning();pausePlayback();typeDialog('여기서는 명령을 타자로 입력해 주세요. 음성 명령은 창을 닫고 학생 화면의 입력칸 밖에서 Space를 길게 누르면 사용할 수 있습니다.');},true);
   el('reader-mode').addEventListener('change',()=>{ui.readerMode=el('reader-mode').checked;if(ui.readerMode){ui.focusVoice=false;el('focus-voice').checked=false;SullivanFocusVoice.cancel();}stopAllPlaybackAndSpeech({announceStop:false});syncChatChannel();saveSpeechPreferences();});
   el('focus-voice').addEventListener('change',()=>{if(el('focus-voice').checked&&(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))){el('focus-voice').checked=false;ui.focusVoice=false;feedback('이 브라우저는 앱 음성 안내를 지원하지 않습니다. 외부 스크린리더를 사용해 주세요.',true);return;}ui.focusVoice=el('focus-voice').checked;if(ui.focusVoice){ui.readerMode=false;el('reader-mode').checked=false;SullivanFocusVoice.read(document.activeElement);}else SullivanFocusVoice.cancel();syncChatChannel();saveSpeechPreferences();});
   el('focus-voice-test').addEventListener('click',()=>{ui.focusVoice=true;ui.readerMode=false;el('focus-voice').checked=true;el('reader-mode').checked=false;SullivanFocusVoice.test();syncChatChannel();saveSpeechPreferences();});

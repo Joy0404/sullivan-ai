@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import time
 from playwright.sync_api import expect
+from verify_extensions_browser import open_typed_command
 from verify_extensions_browser import main, check_layout
 from verify_extensions_phase3 import SPEECH
 
@@ -220,7 +221,7 @@ def exercise(guardian, student, output):
     recovered_text=Path(recovered_download.value.path()).read_text();assert '다른 화면에서 보존한 개인 풀이' in recovered_text and '충돌해도 보존할 내 초안' in recovered_text
     # Removed commands do not hit chat provider/fallback generators.
     before=len([r for r in requests if '/agent-turn' in r['url']])
-    enter(student,'#type-command');student.locator('#text-command').fill('1분 발표문 만들어줘');student.keyboard.press('Enter')
+    open_typed_command(student);student.locator('#text-command').fill('1분 발표문 만들어줘');student.keyboard.press('Enter')
     expect(student.locator('#status')).to_contain_text('제공하지 않습니다')
     assert len([r for r in requests if '/agent-turn' in r['url']])==before
     task(student,'find');student.locator('#chat-input').fill('암기표 만들어줘');enter(student,'#chat-form button')

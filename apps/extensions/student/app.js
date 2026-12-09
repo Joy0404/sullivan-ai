@@ -127,7 +127,7 @@ function stopVoice() {
   if(recognition)$('voice-status').textContent='';
   voiceGeneration++;
   if (recognition) { recognition.onstart = recognition.onresult = recognition.onend = recognition.onerror = null; try { recognition.abort(); } catch {} }
-  recognition = null; $('voice').textContent = '음성 명령 시작';
+  recognition = null;
 }
 export async function stopAll(announce = true) {
   if(announce&&!['stop','pause'].includes(feedback.current().actionId))feedback.update(feedbackTicket,'cancel','cancelled');
@@ -376,7 +376,7 @@ function voiceReadyCue(){
 }
 async function startPractice(){
   const revision=++practiceStartRevision;
-  if(!$('space-enabled').checked){status('설정·관리에서 Space 명령 사용을 켠 뒤 연습하세요. 타자 명령 버튼은 계속 사용할 수 있습니다.');return;}
+  if(!$('space-enabled').checked){status('설정·관리에서 Space 명령 사용을 켠 뒤 연습하세요. 학생 화면에서 Alt+Enter로 타자 명령을 열 수 있습니다.');return;}
   practice.suspend();practiceTicket=null;renderPractice();
   if(current?.snapshot.analysis_status?.state!=='sample'||!media.kind||!media.ready){
     status(current?.snapshot.analysis_status?.state==='sample'?'먼저 영상 연결 방법을 확인하고 샘플 영상을 연결하세요. 연습을 완료한 것으로 기록하지 않았습니다.':'보호자가 배정한 사전 준비 샘플을 먼저 여세요. 일반 설명은 사용법에서 확인할 수 있습니다.');return;
@@ -798,6 +798,18 @@ chrome.runtime.onConnect.addListener(port=>{
   port.onDisconnect.addListener(()=>{if(inputWindow===entry && $('text-dialog').open)$('text-dialog').close();});
 });
 $('text-dialog').addEventListener('close', closeCommandWindow);
+function restoreDialogFocus(){
+  if(dialogFocus?.isConnected && !dialogFocus.disabled && dialogFocus.getClientRects().length){
+    dialogFocus.focus();
+  }else if(user){
+    (screens.heading(screens.active) || $('workspace-title')).focus();
+  }
+}
+function showMicrophoneConsent(){
+  $('voice-permission-dialog').showModal();
+  $('allow-voice').focus();
+  announcer.status($('voice-permission-help').textContent);
+}
 function openDialog(reason = '명령을 입력하고 Enter로 실행하세요. Esc는 취소입니다.',previous=capturePlayback()) {
   const context={lesson:current?.id,view:media.view,generation};
   const stopped=stopAll(false);dialogFocus=document.activeElement;
@@ -813,7 +825,7 @@ function startVoice(previous=capturePlayback()) {
   if (!$('voice-consent').checked) {
     if(remoteInput){openDialog('음성을 쓰려면 학생 설정에서 먼저 마이크를 허용하세요. 지금은 명령을 입력할 수 있습니다.',previous);return;}
     stopAll(false);voiceFallback={previous,view:media.view,lesson:current?.id,generation};dialogFocus=document.activeElement;
-    $('voice-permission-dialog').showModal();$('allow-voice').focus();return;
+    showMicrophoneConsent();return;
   }
   const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognizer) { openDialog('음성 인식을 지원하지 않아 타자 명령을 열었습니다. 명령을 입력하고 Enter로 실행하세요.',previous); return; }
@@ -839,14 +851,14 @@ function startVoice(previous=capturePlayback()) {
   let submitted=false;
   recognition.onend = () => {
     if (ticket !== voiceGeneration||submitted) return;submitted=true;
-    recognition = null; $('voice').textContent = '음성 명령 시작';
+    recognition = null;
     $('voice-status').textContent='';
     if (transcript.trim()) {
       feedback.update(listening,'success');
       command(transcript, true).then(ok=>{if(ok&&voiceAccount===user&&voiceLesson===current&&classifyLocalCommand(transcript)?.type==='status')observePractice('voice_status',voicePractice);}).catch(reportError);
     }else{feedback.update(listening,'fail','unrecognized');openDialog('인식된 명령이 없습니다. 명령을 입력하고 Enter로 실행하세요.',previous);}
   };
-  try { recognition.start(); $('voice').textContent = '음성 명령 마치기'; $('voice-status').textContent = '명령을 말한 뒤 버튼을 다시 누르거나 길게 누른 Space를 떼세요.'; }
+  try { $('voice-status').textContent='음성 명령을 준비하고 있습니다.'; recognition.start(); }
   catch { feedback.update(listening,'fail','microphone_unavailable');stopVoice(); openDialog('음성 인식을 시작하지 못해 타자 명령을 열었습니다. 명령을 입력하고 Enter로 실행하세요.',previous); }
 }
 async function prepareMicrophone(){
@@ -854,7 +866,7 @@ async function prepareMicrophone(){
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(track=>track.stop());
 }
 $('microphone-permission').addEventListener('click',()=>task($('microphone-permission'),async()=>{
-  if(!$('voice-consent').checked){dialogFocus=document.activeElement;$('voice-permission-dialog').showModal();$('allow-voice').focus();return;}
+  if(!$('voice-consent').checked){dialogFocus=document.activeElement;showMicrophoneConsent();return;}
   const ticket=++microphoneGeneration,account=user?.id,lesson=current?.id;await prepareMicrophone();
   if(ticket===microphoneGeneration&&account===user?.id&&lesson===current?.id)$('voice-status').textContent='마이크를 허용했습니다. Space를 3초 누르고 명령을 말한 뒤 떼세요.';
 }));
@@ -863,11 +875,16 @@ $('allow-voice').addEventListener('click',()=>task($('allow-voice'),async()=>{
   const ticket=++microphoneGeneration,account=user?.id,lesson=current?.id;
   const valid=()=>ticket===microphoneGeneration&&$('voice-permission-dialog').open&&account===user?.id&&lesson===current?.id;
   const fallback=voiceFallback,previous=fallback&&fallback.view===media.view&&fallback.lesson===current?.id&&fallback.generation===generation?fallback.previous:capturePlayback();
-  try{await prepareMicrophone();if(!valid())return;$('voice-permission-dialog').addEventListener('close',()=>{if(account===user?.id&&lesson===current?.id)startVoice(previous);},{once:true});$('voice-permission-dialog').close();}
+  try {
+    await prepareMicrophone();
+    if(!valid())return;
+    $('voice-permission-dialog').close();
+    status('마이크를 허용했습니다. Space를 다시 3초 누르고 준비 소리 뒤에 말한 다음 떼세요.');
+  }
   catch(error){if(!valid())return;$('voice-permission-dialog').close();openDialog('마이크 사용을 허용하지 못했습니다. Chrome의 마이크 권한을 확인하거나 명령을 입력하세요.',previous);}
 }));
 $('cancel-voice-permission').addEventListener('click',()=>$('voice-permission-dialog').close());
-$('voice-permission-dialog').addEventListener('close',()=>{voiceFallback=null;microphoneGeneration++;if(!$('text-dialog').open&&dialogFocus?.isConnected&&dialogFocus.getClientRects().length)dialogFocus.focus();});
+$('voice-permission-dialog').addEventListener('close',()=>{voiceFallback=null;microphoneGeneration++;if(!$('text-dialog').open)restoreDialogFocus();});
 async function startPlayback(returnToSaved=false){
   const selected=needLesson(),ticket=generation,stopped=stopAll(false),action=actionGeneration,fence=media.fence;
   const valid=()=>selected===current&&ticket===generation&&action===actionGeneration&&fence===media.fence;
@@ -919,11 +936,7 @@ async function linkPlayerKeyboard(){
 media.onReset=unlinkPlayerKeyboard;
 $('space-enabled').addEventListener('change',()=>linkPlayerKeyboard().catch(reportError));
 const keyboard=installStudentKeyboard({gesture,enabled:()=>$('space-enabled').checked,hasLesson:()=>Boolean(current),active:()=>Boolean(user),outputActive:()=>speaker.active||Boolean(recognition)||pendingRequests>0,
-  emergencyStop:()=>stopAll().catch(reportError),abortGesture:event=>{
-    // Finishing recognition through its own button must submit, rather than abort, the transcript.
-    if(event?.target?.closest?.('#voice')&&(['pointerdown','focusin'].includes(event.type)||(event.type==='keydown'&&event.key==='Enter')))return;
-    stopVoice();
-  },
+  emergencyStop:()=>stopAll().catch(reportError),openTyped:openDialog,abortGesture:stopVoice,
   onError:reportError,seek,position:()=>positionMs,
   releasePanel:()=>{stopAll(false);$('panel-keyboard').textContent='패널 키보드 모드 다시 시작';status('패널 키보드 모드를 해제했습니다. F6 또는 Tab으로 브라우저 영역으로 이동할 수 있습니다.');},
   onFocus:()=>{$('panel-keyboard').textContent='패널 키보드 모드 사용 중';}
@@ -1005,7 +1018,7 @@ action('back', () => trackControl('seek',()=>seek(Math.max(0, positionMs - 10000
 action('return-origin',returnToOrigin);
 action('read', () => { needLesson();rememberExploration(); return speaker.say([...(current.snapshot.review.core_summary || []), ...paragraphs().map(SullivanPassages.paragraphSpeech), ...safeGaps().map(g => g.public_description),...(lessonData.notices||[]).map(g=>g.public_description)].join(' ')); });
 action('read-underlined', () => paragraphCommand('밑줄 친 문단'));
-action('voice', startVoice); action('type-command', openDialog);
+
 action('bookmark', async () => { needLesson(); if (current.progress.bookmarks.length >= 100) throw new Error('북마크는 100개까지 저장할 수 있습니다.'); current.progress.bookmarks.push({id: crypto.randomUUID(), timestamp_ms: positionMs, note: `${time(positionMs)} 북마크`}); recordsDirty = true; renderRecords(); await save(); status('현재 위치를 북마크했습니다.'); });
 action('export-notes', async () => {
   const selected=needLesson(),ticket=generation;
@@ -1030,7 +1043,8 @@ $('text-dialog').addEventListener('close',async()=>{
   const restore=dialogResume;dialogResume=null;
   if(!restore||restore.generation!==generation||restore.lesson!==current?.id||restore.view!==media.view)return;
   announcer.cancel();speaker.cancel();
-  suppressFocus=true;if(dialogFocus?.isConnected&&!dialogFocus.closest('[hidden]')&&dialogFocus.getClientRects().length)dialogFocus.focus();else $('type-command').focus();suppressFocus=false;
+  suppressFocus=true;
+  try {restoreDialogFocus();} finally {suppressFocus=false;}
   const focus=focusTicket;
   if($('text-dialog').returnValue==='execute'||!restore)return;
   await restore.stopped;const state=await restore.previous;

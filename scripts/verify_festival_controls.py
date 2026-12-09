@@ -8,7 +8,7 @@ from playwright.sync_api import expect
 from starlette.responses import HTMLResponse
 from starlette.routing import Route
 import verify_extensions_browser as browser
-from verify_extensions_browser import student_control
+from verify_extensions_browser import student_control, hold_voice_command, open_typed_command
 from verify_reaudit_fixes import Complete, open_lesson, request
 
 
@@ -87,15 +87,17 @@ def exercise(guardian, student, output):
     expect(text_entry.get_by_role('textbox')).to_be_focused()
     assert player.evaluate('window.plays') == 0
     text_entry.get_by_role('textbox').fill('현재 상태')
-    text_entry.keyboard.press('Enter')
+    # Submission closes this popup during keydown; release on the surviving page.
+    text_entry.keyboard.down('Enter')
     expect(student.locator('#status')).to_contain_text('새 명령 대기')
+    player.keyboard.up('Enter')
     player.bring_to_front()
     player.locator('body').focus()
     player.keyboard.down('Space')
-    expect(student.locator('#voice')).to_have_text('음성 명령 마치기',timeout=6500)
+    student.wait_for_function('()=>window.recStarts===1',timeout=6500)
     assert student.evaluate('window.recStarts')==1
     player.keyboard.up('Space')
-    expect(student.locator('#voice')).to_have_text('음성 명령 시작')
+    expect(student.locator('#status')).to_contain_text('새 명령 대기')
     assert player.evaluate('window.plays') == 0
     student.bring_to_front()
     student_control(student, '#disconnect').click()
@@ -115,19 +117,31 @@ def exercise(guardian, student, output):
         abort(){window.testRecognizer=null;}
       };
     }""")
-    student_control(student, '#voice').click()
+    expect(student.locator('#voice,#type-command')).to_have_count(0)
+    hold_voice_command(student)
     expect(student.locator('#voice-permission-dialog')).to_be_visible()
+    student.keyboard.up('Space')
     student.locator('#allow-voice').click()
-    expect(student.locator('#voice')).to_have_text('음성 명령 마치기')
-    student_control(student, '#voice').click()
-    expect(student.locator('#text-dialog')).to_be_visible()
+    expect(student.locator('#status')).to_contain_text('마이크를 허용했습니다')
+    assert not student.evaluate('Boolean(window.testRecognizer)')
+    hold_voice_command(student)
+    student.keyboard.up('Space')
     expect(student.locator('#dialog-help')).to_contain_text('인식된 명령이 없습니다')
     student.keyboard.press('Escape')
-    student_control(student, '#voice').click()
+    hold_voice_command(student)
     student.evaluate("window.testRecognizer.onerror({error:'network'})")
+    student.keyboard.up('Space')
     expect(student.locator('#dialog-help')).to_contain_text('음성 서비스에 연결하지 못했습니다')
     expect(student.locator('#text-command')).to_be_focused()
     student.keyboard.press('Escape')
+    open_typed_command(student)
+    student.keyboard.press('Escape')
+    expect(student.locator('#stop')).to_be_focused()
+    student_control(student,'#space-enabled').uncheck()
+    student.keyboard.press('Alt+Enter')
+    expect(student.locator('#text-command')).to_be_focused()
+    student.keyboard.press('Escape')
+    expect(student.locator('#space-enabled')).to_be_focused()
     for target in ['#material','#review']:
         content=student_control(student,target)
         expect(content).to_be_visible()
