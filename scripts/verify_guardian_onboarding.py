@@ -16,7 +16,7 @@ def exercise(guardian, student, output):
     guardian.on('pageerror', lambda error: errors.append(str(error)))
 
     def enter(selector):
-        control = guardian.locator(selector)
+        control = browser.student_control(guardian,selector)
         expect(control).to_be_visible()
         control.focus()
         guardian.keyboard.press('Enter')
@@ -29,7 +29,7 @@ def exercise(guardian, student, output):
     expect(guardian.locator('#setup-progress-title').locator('..')).to_contain_text('열기·재생 성공은 이 안내에서 확인할 수 없습니다')
     checks['server_evidence_only'] = True
 
-    guardian.locator('#prepare-form [name=title]').fill('시작 안내 이동 중 보존할 초안')
+    browser.student_control(guardian,'#prepare-form [name=title]').fill('시작 안내 이동 중 보존할 초안')
     posts = []
     guardian.on('request', lambda request: posts.append(request.url) if request.method == 'POST' else None)
     enter('#setup-connect')
@@ -42,14 +42,14 @@ def exercise(guardian, student, output):
 
     enter('#guardian-help')
     expect(guardian.locator('#guardian-guide-title')).to_be_focused()
-    expect(guardian.locator('#guardian-guide-full')).not_to_have_attribute('open', '')
+    expect(guardian.locator('#guardian-guide-full')).to_be_hidden()
     expect(guardian.locator('#guardian-content')).to_be_hidden()
     guardian.keyboard.press('Tab')
     expect(guardian.locator('#guardian-guide-done')).to_be_focused()
     guardian.keyboard.press('Tab')
-    expect(guardian.locator('#guardian-guide-full > summary')).to_be_focused()
+    expect(guardian.locator('button[aria-controls=guardian-guide-full]')).to_be_focused()
     guardian.keyboard.press('Enter')
-    expect(guardian.locator('#guardian-guide-full')).to_have_attribute('open', '')
+    expect(guardian.locator('#guardian-guide-full')).to_be_visible()
     expect(guardian.locator('#guardian-guide-help')).to_be_visible()
     enter('#guardian-guide-done')
     expect(guardian.locator('#guardian-help')).to_be_focused()
@@ -80,7 +80,7 @@ def exercise(guardian, student, output):
     guardian.reload()
     expect(guardian.locator('#guardian-guide-title')).to_be_focused()
     expect(guardian.locator('#guardian-content')).to_be_hidden()
-    expect(guardian.locator('#guardian-guide-full')).not_to_have_attribute('open', '')
+    expect(guardian.locator('#guardian-guide-full')).to_be_hidden()
     expect(guardian.locator('#guardian-guide-done')).to_be_enabled()
     guardian.keyboard.press('Tab')
     expect(guardian.locator('#guardian-guide-done')).to_be_focused()

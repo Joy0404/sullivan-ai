@@ -1,3 +1,4 @@
+import {PanelScreens} from './screens.js';
 import {$, status, task} from './ui.js';
 
 const GUIDE_KEY = 'guardian-guide-v1-seen';
@@ -13,6 +14,10 @@ export async function initializeGuardianEntry() {
   let entryPending = true;
   let returnFocus = null, recoveryPending = false;
   const guide = $('guardian-guide');
+  const guidePages = new PanelScreens(guide);
+  guidePages.disclosures(guide);guidePages.reset();
+  const accountPages = new PanelScreens($('auth'));
+  accountPages.disclosures($('auth'));accountPages.reset();
   const headings = {start: 'guardian-start-title', login: 'login-title', signup: 'guardian-signup-title'};
   const panels = {start: 'guardian-start', login: 'guardian-login-view', signup: 'guardian-signup-view'};
   function target() { return authenticated && !entryPending ? $('workspace-title') : view === 'start' ? $('guardian-login-choice') : $(headings[view]); }
@@ -30,11 +35,11 @@ export async function initializeGuardianEntry() {
     $('auth').setAttribute('aria-labelledby', headings[view]);
     $('guardian-guide-done').textContent = seen ? '이전 화면으로 돌아가기' : '로그인·회원가입으로 계속';
     $('guardian-guide-done').disabled = !ready;
-    const waitText = ready ? '시작할 준비가 됐습니다. 아래 버튼으로 계속하거나 전체 설명서를 펼쳐 확인하세요.' : '로그인 상태를 확인하고 있습니다. 잠시 기다려 주세요.';
+    const waitText = ready ? '시작할 준비가 됐습니다. 아래 버튼으로 계속하거나 전체 설명서 버튼을 눌러 확인하세요.' : '로그인 상태를 확인하고 있습니다. 잠시 기다려 주세요.';
     if ($('guardian-guide-wait').textContent !== waitText) $('guardian-guide-wait').textContent = waitText;
   }
   function choose(next, focus = true) {
-    view = next; render();
+    accountPages.reset();view = next; render();
     if (focus && !guideOpen) target().focus();
   }
   $('guardian-login-choice').addEventListener('click', () => {
@@ -49,7 +54,7 @@ export async function initializeGuardianEntry() {
   }
   $('guardian-help').addEventListener('click', () => {
     returnFocus = document.activeElement;
-    guideOpen = true; render(); $('guardian-guide-title').focus();
+    guidePages.reset();guideOpen = true; render(); $('guardian-guide-title').focus();
   });
   $('guardian-guide-done').addEventListener('click', () => task($('guardian-guide-done'), async () => {
     let saveFailed = false;

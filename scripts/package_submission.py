@@ -64,7 +64,7 @@ MAX_FILE_BYTES = 64_000_000
 MAX_TOTAL_BYTES = 128_000_000
 REQUIRED_SOURCE = frozenset({'run_local.py', 'START_LOCAL.command', 'apps/api/requirements.txt',
                              'apps/api/app/main.py', 'apps/web/index.html', 'docs/SUBMISSION_INSTALL.md'})
-EXTENSION_BASE = frozenset({'client.js', 'ui.js', 'accounts.js', 'base.css', 'tokens.css',
+EXTENSION_BASE = frozenset({'screens.js', 'client.js', 'ui.js', 'accounts.js', 'base.css', 'tokens.css',
                             'app.js', 'worker.js', 'config.js', 'manifest.json', 'index.html', 'analysis-status.js',
                             'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png'})
 

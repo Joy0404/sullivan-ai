@@ -3,7 +3,7 @@
 import {request} from './client.js';
 import {$, node, task, status} from './ui.js';
 
-export function createNotebook({context, position, pause, reportError}) {
+export function createNotebook({context, position, pause, reportError, openEditor=()=>{}, closeEditor=()=>{}}) {
   let scope=null, epoch=0, rows=[], drafts=[], active=null, timer, saving=null, composing=false;
   let sources=[], cursor=null, sourceTicket=0, sourceReturn=null, countTimer, editorTicket=0;
   const endpoint=()=>`/extension/v1/student/lectures/${scope.lecture}`;
@@ -39,6 +39,7 @@ export function createNotebook({context, position, pause, reportError}) {
     $('note-start').textContent=`필기 시작 시점: ${Math.floor(active.started_ms/1000)}초. ${active.source?'학생이 선택한 원문에 연결됨':'자유 필기 · 연결 원문 없음'}`;
     $('copy-note-draft').hidden=true;$('note-delete-confirm').hidden=true;
     state(active.dirty?'이 기기에 보존된 초안입니다. 저장·재시도할 수 있습니다.':'저장된 필기입니다.');
+    if(!$('task-notes').hidden)openEditor();
     restoreCursor();
   }
   function restoreCursor(){
@@ -201,7 +202,7 @@ export function createNotebook({context, position, pause, reportError}) {
     if(!valid(ticket))return;
     await chrome.storage.local.remove(key(entry,selected));if(!valid(ticket))return;
     drafts=drafts.filter(d=>d!==entry);rows=rows.filter(row=>row.id!==entry.id);
-    if(active===entry){active=null;$('note-editor').hidden=true;updateList();$('notes-list').focus();}
+    if(active===entry){active=null;$('note-editor').hidden=true;closeEditor();updateList();$('notes-list').focus();}
     else updateList();
   });
   on('import-legacy-note',async()=>{

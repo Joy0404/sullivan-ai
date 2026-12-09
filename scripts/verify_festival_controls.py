@@ -24,8 +24,7 @@ def exercise(guardian, student, output):
         raise AssertionError('Cannot reach '+str(control))
     student_fields=guardian.locator('#student-form')
     if not student_fields.is_visible():
-        tab_to(guardian.locator('summary').filter(has_text='학생 계정 만들기'))
-        guardian.keyboard.press('Enter')
+        student_control(guardian, student_fields)
     for field,value in [('name','부스 학생'),('username','festival_student'),('password','booth-test-only-35')]:
         tab_to(student_fields.locator('[name='+field+']'))
         guardian.keyboard.insert_text(value)
@@ -129,14 +128,19 @@ def exercise(guardian, student, output):
     expect(student.locator('#dialog-help')).to_contain_text('음성 서비스에 연결하지 못했습니다')
     expect(student.locator('#text-command')).to_be_focused()
     student.keyboard.press('Escape')
-    student.locator('#task-find-button').click()
-    for summary in ['준비된 자료 본문','복습 내용 펼치기']:
-        control=student.locator('summary').get_by_text(summary,exact=True)
-        expect(control).to_be_visible()
-        expect(control.locator('..')).not_to_have_attribute('open','')
-        control.press('Enter')
-        expect(control.locator('..')).to_have_attribute('open','')
-        control.press('Enter')
+    for target in ['#material','#review']:
+        content=student_control(student,target)
+        expect(content).to_be_visible()
+        expect(student.locator('#student-menu')).to_be_hidden()
+        page_id=content.evaluate("e=>e.closest('section').id")
+        opener=student.locator(f'button[aria-controls="{page_id}"]')
+        student.locator('#student-work > .screen-back').press('Enter')
+        expect(opener).to_be_focused()
+        expect(content).to_be_hidden()
+    student_control(guardian, '#assign-submit')
+    while guardian.locator('#guardian-work > .screen-back').is_visible():
+        guardian.locator('#guardian-work > .screen-back').press('Enter')
+    browser.check_layout(guardian,'festival-guardian-menu',output)
     browser.check_layout(student,'festival-find',output)
     print('PASS keyboard guardian creation/assignment, first microphone consent, interim and network fallback')
     print('PASS focused lecture: native input, triple Space and typed submission, hold/release, no playback, disconnect')

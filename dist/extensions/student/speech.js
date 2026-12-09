@@ -1,3 +1,55 @@
+// Short utterances avoid platform limits. Retry an engine interruption once per
+// chunk. An explicit stop changes the generation and must never retry.
+function speechParts(text) {
+  const spoken = String(text).replace(/(\d)\.(?=\d)/g, '$1점');
+  const phrases = globalThis.SullivanSpeechProfile?.speechChunks(spoken) || [spoken];
+  return phrases.flatMap(phrase => phrase.match(/[\s\S]{1,72}(?:\s+|$)|[\s\S]{1,72}/g) || []);
+}
+
+function speakPart(text, options, valid, setCancel, onStart) {
+  const synth = globalThis.speechSynthesis;
+  return new Promise((resolve, reject) => {
+    let timer, utterance, retries = 0, lastProgress;
+    function cleanup() {
+      clearTimeout(timer);
+      if (utterance) utterance.onend = utterance.onerror = utterance.onstart = utterance.onboundary = null;
+    }
+    const stop = () => {cleanup();resolve();};
+    function attempt() {
+      if (!valid()) return stop();
+      utterance = new SpeechSynthesisUtterance(text);
+      Object.assign(utterance, options);
+      lastProgress = Date.now();
+      const watch = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!valid()) return stop();
+          // Drivers may start speaking without sending the start event.
+          if ((synth.speaking || synth.pending) && Date.now()-lastProgress < 90000) {watch();return;}
+          cleanup();
+          synth.cancel();
+          failed('synthesis-failed');
+        }, 15000);
+      };
+      function failed(reason) {
+        cleanup();
+        if (!valid()) return resolve();
+        if (retries++ === 0 && ['interrupted','canceled'].includes(reason)) {
+          timer = setTimeout(attempt, 100);
+        } else reject(new Error(reason));
+      }
+      utterance.onstart = () => {lastProgress=Date.now();watch();onStart?.();};
+      utterance.onboundary = () => {lastProgress=Date.now();watch();};
+      utterance.onend = () => {cleanup();resolve();};
+      utterance.onerror = event => failed(event.error);
+      watch();
+      try {synth.resume?.();synth.speak(utterance);} catch (error) {cleanup();reject(error);}
+    }
+    setCancel(stop);
+    attempt();
+  });
+}
+
 // Speech owns a cancellation generation. Old completion callbacks can never resume a stopped lesson.
 export class StudentSpeech {
   constructor(media, settings, output) { this.media = media; this.settings = settings; this.output = output; this.generation = 0; this.active = false; }
@@ -26,33 +78,19 @@ export class StudentSpeech {
       this.output(text,{unavailable:true});
       throw new Error('앱 음성을 사용할 수 없습니다. 읽기 영역에서 내용을 확인하거나 외부 스크린리더를 사용하세요.');
     }
-      const spokenText=String(text).replace(/(\d)\.(?=\d)/g,'$1점');
-      const chunks=(globalThis.SullivanSpeechProfile?.speechChunks(spokenText)||[spokenText]).flatMap(part=>part.match(/[\s\S]{1,180}/g)||[]);
+      const chunks=speechParts(text);
       for (const [index,chunk] of chunks.entries()) {
         if (ticket !== this.generation) return;
-        await new Promise((resolve, reject) => {
-          const finish = error => {
-            clearTimeout(timer);
-            if (this.pending === cancel) this.pending = null;
-            error ? reject(error) : resolve();
-          };
-          const cancel = () => finish();
-          const timer = setTimeout(() => finish(new Error('음성 응답 시간이 초과됐습니다.')), 60000);
-          this.pending = cancel;
-          const utterance = new SpeechSynthesisUtterance(chunk);
-          utterance.lang = 'ko-KR'; utterance.rate = settings.speech_rate; utterance.volume = settings.speech_volume;
-          const profile={warm:[1,.99],calm:[.94,.98],clear:[1.02,1.01]}[settings.speech_style]||[1,1];
-          const opening=index===0&&chunks.length>1,closing=index===chunks.length-1&&chunks.length>1;
-          utterance.rate=Math.max(.75,Math.min(1.25,settings.speech_rate*profile[0]*(opening?.98:closing?.97:1)));
-          utterance.pitch=Math.max(.8,Math.min(1.2,(settings.speech_pitch||1)*profile[1]*(closing?.98:1)));
-          const voices=globalThis.speechSynthesis.getVoices?.()||[];
-          const voice=globalThis.SullivanSpeechProfile?.select(voices,settings.voice_uri)||voices.find(v=>v.voiceURI===settings.voice_uri)||voices.find(v=>String(v.lang).toLowerCase().startsWith('ko'));
-          if (voice) utterance.voice = voice;
-          utterance.onend = () => finish();
-          utterance.onerror = event => finish(new Error(event.error));
-          speechSynthesis.resume?.();
-          speechSynthesis.speak(utterance);
-        });
+        const options = {lang:'ko-KR',volume:settings.speech_volume};
+        const profile={warm:[1,.99],calm:[.94,.98],clear:[1.02,1.01]}[settings.speech_style]||[1,1];
+        const opening=index===0&&chunks.length>1,closing=index===chunks.length-1&&chunks.length>1;
+        options.rate=Math.max(.75,Math.min(1.25,settings.speech_rate*profile[0]*(opening?.98:closing?.97:1)));
+        options.pitch=Math.max(.8,Math.min(1.2,(settings.speech_pitch||1)*profile[1]*(closing?.98:1)));
+        const voices=globalThis.speechSynthesis.getVoices?.()||[];
+        const voice=globalThis.SullivanSpeechProfile?.select(voices,settings.voice_uri)||voices.find(v=>v.voiceURI===settings.voice_uri)||voices.find(v=>String(v.lang).toLowerCase().startsWith('ko'));
+        if (voice) options.voice = voice;
+        await speakPart(chunk, options, () => ticket === this.generation, cancel => {this.pending=cancel;});
+        if(ticket === this.generation)this.pending=null;
         if(index<chunks.length-1&&ticket===this.generation)await new Promise(resolve=>{
           const timer=setTimeout(()=>{if(this.pending===cancel)this.pending=null;resolve();},/[.!?]$/.test(chunk)?130:70);
           const cancel=()=>{clearTimeout(timer);resolve();};this.pending=cancel;
@@ -78,7 +116,8 @@ export class StudentAnnouncer {
     }
     this.generation++;
     if(this.utterance){
-      this.utterance.onend=this.utterance.onerror=this.utterance.onstart=null;
+      this.stopPart?.();
+      this.stopPart=null;
       this.utterance=null;
       globalThis.speechSynthesis?.cancel();
     }
@@ -120,17 +159,25 @@ export class StudentAnnouncer {
       this.lessonSpeaker.say(text,{purpose:'guidance'}).catch(error=>{if(ticket===this.generation)this.report(error.message);}).finally(()=>{if(ticket===this.generation){this.delegated=false;this.finishGuidance(ticket);}});return;
     }
     if(!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance){this.report('앱 음성을 지원하지 않는 브라우저입니다. 외부 스크린리더를 사용하세요.');return;}
-    const utterance=new SpeechSynthesisUtterance(String(text).slice(0,1200));this.utterance=utterance;
-    utterance.lang='ko-KR';utterance.rate=settings.speech_rate;utterance.volume=settings.speech_volume;utterance.pitch=settings.speech_pitch||1;
+    this.utterance=true;
+    const options={lang:'ko-KR',rate:settings.speech_rate,volume:settings.speech_volume,pitch:settings.speech_pitch||1};
     const voices=speechSynthesis.getVoices?.()||[];
     const voice=globalThis.SullivanSpeechProfile?.select(voices,settings.voice_uri)||voices.find(v=>v.voiceURI===settings.voice_uri)||voices.find(v=>v.lang.toLowerCase().startsWith('ko'));
-    if(voice)utterance.voice=voice;
-    const finish=()=>{if(ticket!==this.generation)return;clearTimeout(this.timer);this.utterance=null;};
-    utterance.onstart=()=>{if(ticket===this.generation){clearTimeout(this.timer);this.report('앱 음성 안내가 켜져 있습니다.');this.timer=setTimeout(()=>{if(ticket===this.generation){this.cancel();this.report('음성 안내가 지연되어 중지했습니다.');}},30000);}};
-    utterance.onend=()=>{finish();this.finishGuidance(ticket);};
-    utterance.onerror=event=>{finish();if(ticket===this.generation&&!['canceled','interrupted'].includes(event.error))this.report('음성을 재생하지 못했습니다. 음성 안내 시작·시험을 누르고 Chrome 음소거와 출력 장치를 확인하세요.');};
-    this.timer=setTimeout(()=>{if(ticket===this.generation){this.cancel();this.report('음성 시작을 확인하지 못했습니다. 음성 안내 시작·시험을 눌러 주세요.');}},2500);
-    try{speechSynthesis.resume?.();speechSynthesis.speak(utterance);}catch{finish();this.report('음성을 시작하지 못했습니다. 음성 안내 시작·시험을 눌러 주세요.');}
+    if(voice)options.voice=voice;
+    const valid=()=>ticket===this.generation;
+    const read=async()=>{
+      try {
+        for(const part of speechParts(text)){
+          if(!valid())return;
+          await speakPart(part,options,valid,cancel=>{this.stopPart=cancel;},()=>this.report('앱 음성 안내가 켜져 있습니다.'));
+        }
+      } catch {
+        if(valid())this.report('음성을 재생하지 못했습니다. 음성 안내 시작·시험에서 출력 장치를 확인하세요.');
+      } finally {
+        if(valid()){this.stopPart=null;this.utterance=null;this.finishGuidance(ticket);}
+      }
+    };
+    void read();
   }
 }
 

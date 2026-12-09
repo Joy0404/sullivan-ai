@@ -74,7 +74,7 @@ PATH="$PWD/.venv/bin:$PATH" bash scripts/verify_all.sh
 
 ```bash
 .venv/bin/python scripts/package_submission.py \
-  --inspect dist/submission/sullivan-submission-0.4.10.zip --check-current
+  --inspect dist/submission/sullivan-submission-0.4.11.zip --check-current
 ```
 
 알려진 키·토큰·개인 키 패턴 검사는 임의 문장의 모든 개인정보를 식별하는 보장이 아니다. 새로운 자료를 추가해 다시 제출할 때는 직접 작성한 공개 샘플만 `samples/public-manifest.json`에 등록하고 실제 키·원본·사용자 DB·메모·로그를 넣지 않는다. 현재 실제 사용자·유료 공급자·실제 스크린리더 음성으로 검증한 범위는 별도 보고와 구분한다.

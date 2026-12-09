@@ -18,27 +18,23 @@ AXE_RESULTS = []
 
 
 def student_control(page, selector):
-    """Open the owning task through its visible button before acting.
-
-    Assertions keep using ordinary locators, so this cannot make a hidden-state
-    assertion pass or bypass a disabled control or modal. Ancestor disclosures
-    are opened through their native summary, never by changing hidden/open.
-    """
+    """Follow visible navigation buttons, including Back, to the requested control."""
     control = page.locator(selector) if isinstance(selector, str) else selector
-    if control.count():
-        tasks = control.evaluate_all("elements=>[...new Set(elements.map(e=>{const task=e.closest('section[id^=task-]');return task?.hidden?task.id.slice(5):null;}))]")
-        if len(tasks) == 1 and (hidden_task := tasks[0]):
-            page.locator(f'#task-{hidden_task}-button').click()
-            expect(page.locator(f'#task-{hidden_task}')).to_be_visible()
-    if control.count() == 1:
-        while True:
-            handle = control.evaluate_handle("e=>{let p=e.parentElement,closed=null;while(p){if(p.tagName==='DETAILS'&&!p.open&&!p.querySelector(':scope > summary')?.contains(e))closed=p;p=p.parentElement;}return closed;}")
-            disclosure = handle.as_element()
-            if not disclosure:
-                handle.dispose()
-                break
-            disclosure.query_selector(':scope > summary').click()
-            handle.dispose()
+    if not control.count():
+        return control
+    first = control.first
+    for _ in range(24):
+        if first.is_visible():
+            break
+        ids = first.evaluate("e=>{const ids=[];for(let p=e;p;p=p.parentElement)if(p.id)ids.push(p.id);return ids;}")
+        next_button = next((button for ident in ids if (button := page.locator(f'button[aria-controls="{ident}"]:visible')).count()==1), None)
+        if next_button:
+            next_button.press('Enter')
+            continue
+        back = page.locator('.screen-back:visible')
+        if not back.count():
+            break
+        back.press('Enter')
     return control
 
 
@@ -54,10 +50,12 @@ def student_role(page, role, **options):
 
 
 def student_disclosure(page, text):
-    summary = student_text(page, text, exact=True)
-    if not summary.evaluate('e=>e.closest("details").open'):
-        summary.press('Enter')
-    return summary
+    trigger = page.get_by_role('button', name=text, exact=True, include_hidden=True)
+    target = page.locator('#' + trigger.get_attribute('aria-controls'))
+    if not target.is_visible():
+        student_control(page, trigger).press('Enter')
+    expect(target).to_be_visible()
+    return trigger
 
 
 def check_layout(page, name, output, skip=True):
@@ -153,14 +151,14 @@ def main(exercise=None, phase='phase2', output=None):
                     guardian.locator('#guardian-signup-choice').focus();guardian.keyboard.press('Enter')
                     expect(guardian.locator('#guardian-signup-title')).to_be_focused()
                     check_layout(guardian, 'guardian-signup', output)
-                    guardian.get_by_text('로컬 개발 계정 만들기', exact=True).click()
+                    guardian.get_by_role('button',name='로컬 개발 계정 만들기',exact=True).click()
                     registration = guardian.locator('#register-form')
                     registration.locator('[name=name]').fill('보호자')
                     registration.locator('[name=username]').fill('guardian')
                     registration.locator('[name=password]').fill('extension-pass-123')
                     registration.locator('button').click()
                     expect(guardian.locator('#workspace')).to_be_visible()
-                    guardian.get_by_text('학생 계정 만들기', exact=True).click()
+                    guardian.get_by_role('button',name='학생 계정 만들기',exact=True).click()
                     creation = guardian.locator('#student-form')
                     creation.locator('[name=name]').fill('학생 하나')
                     creation.locator('[name=username]').fill('student')
@@ -181,15 +179,27 @@ def main(exercise=None, phase='phase2', output=None):
                             'session':student.evaluate('async()=>{const {session}=await chrome.storage.session.get("session");return session?{user:session.user?.id,role:session.user?.role,has_token:Boolean(session.token)}:null;}')}
                         (output/'startup-failure.json').write_text(json.dumps(diagnostic,ensure_ascii=False,indent=2)+'\n')
                         raise
-                    student.locator('#lectures button').click()
+                    student_control(student,'#lectures button').click()
                     expect(student.locator('#lesson')).to_be_visible()
                     expect(student.locator('#lesson-title')).to_be_focused()
                     expect(student.locator('#material')).not_to_be_empty()
+                    # The assigned lesson opens a full page and returns to the
+                    # actual lecture button before navigating back to the menu.
+                    student.locator('#student-work > .screen-back').press('Enter')
+                    expect(student.locator('#lectures button')).to_be_focused()
+                    student.locator('#student-work > .screen-back').press('Enter')
+                    expect(student.locator('#task-home-button')).to_be_focused()
+                    student.locator('#task-listen-button').press('Enter')
+                    expect(student.locator('#student-menu')).to_be_hidden()
+                    student.locator('#listen-connect').press('Enter')
+                    expect(student.locator('#connection-title')).to_be_focused()
+                    student.locator('#student-work > .screen-back').press('Enter')
+                    expect(student.locator('#listen-connect')).to_be_focused()
                     # 2026-11-16: position is managed in Settings; the preserved
                     # legacy memo is in Notes, outside the listening Tab cycle.
-                    student.locator('#task-settings-button').focus();student.keyboard.press('Enter')
+                    student_control(student,'#position').focus()
                     student.locator('#position').fill('42')
-                    student.locator('#task-notes-button').focus();student.keyboard.press('Enter')
+                    student_control(student,'#note').focus()
                     student.locator('#note').fill('확장 분리 검증 메모')
                     student.locator('#progress-form button').focus()
                     student.keyboard.press('Enter')
@@ -204,8 +214,8 @@ def main(exercise=None, phase='phase2', output=None):
                     expect(student.locator('#workspace')).to_be_visible()
                     student.reload()
                     expect(student.locator('#lectures button')).to_have_count(1)
-                    student.locator('#lectures button').click()
-                    student.locator('#task-notes-button').focus();student.keyboard.press('Enter')
+                    student_control(student,'#lectures button').click()
+                    student_control(student,'#note').focus()
                     expect(student.locator('#note')).to_have_value('확장 분리 검증 메모')
                     expect(student.locator('#position')).to_have_value('42')
                     # Wrong-role account must remain at the student login screen.

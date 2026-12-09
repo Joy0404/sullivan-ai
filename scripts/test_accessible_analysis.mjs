@@ -36,9 +36,10 @@ function fixture(reader=false){
 {
   utterances=[];const {speaker,announcer}=fixture();const lesson='가'.repeat(400);const work=speaker.say(lesson);await flush();
   announcer.say('다음 버튼');assert.equal(utterances.length,1);
-  for(let i=0;i<3;i++){utterances.at(-1).onend();await wait(150);await flush();}
+  while(utterances.map(u=>u.text).join('').length < lesson.length){utterances.at(-1).onend();await wait(150);await flush();}
+  const lessonCount=utterances.length;utterances.at(-1).onend();await flush();
   await work;for(let i=0;i<6&&utterances.at(-1).text!=='다음 버튼';i++)await wait(100);
-  assert.equal(utterances.slice(0,3).map(u=>u.text).join(''),lesson);assert.equal(utterances.at(-1).text,'다음 버튼');
+  assert.equal(utterances.slice(0,lessonCount).map(u=>u.text).join(''),lesson);assert.equal(utterances.at(-1).text,'다음 버튼');
   utterances.at(-1).onend();await flush();announcer.cancel();
 }
 {
@@ -77,3 +78,38 @@ for(const connected of [false,true]){
   announcer.cancel();await flush();
 }
 console.log('Button names finish before latest focus and status on both speech paths PASS');
+
+for(const connected of [false,true]){
+  utterances=[];
+  const {announcer}=fixture();announcer.lessonReady=()=>connected;
+  const name='현재 시점의 준비된 설명';
+  announcer.say(name);await flush();
+  announcer.status('저장했습니다');
+  utterances[0].onerror({error:'interrupted'});
+  await wait(140);await flush();
+  assert.deepEqual(utterances.map(u=>u.text),[name,name]);
+  utterances[1].onend();await flush();
+  assert.equal(utterances.at(-1).text,'저장했습니다');
+  utterances.at(-1).onerror({error:'canceled'});announcer.cancel();
+  await wait(140);assert.equal(utterances.length,3);
+}
+console.log('Idle button speech recovers from engine interruption, and explicit stop cancels retry PASS');
+{
+  const {announcer}=fixture();announcer.lessonReady=()=>false;
+  const schedule=globalThis.setTimeout,unschedule=globalThis.clearTimeout;
+  let wake;
+  try {
+    globalThis.setTimeout=callback=>{wake=callback;return 1;};
+    globalThis.clearTimeout=()=>{};
+    utterances=[];announcer.say('다 읽을 때까지 듣는 버튼');
+    // No focus, keyboard or start event. The engine is already producing audio.
+    speechSynthesis.speaking=true;
+    wake();wake();
+    assert.equal(utterances.length,1);assert.equal(typeof utterances[0].onend,'function');
+    utterances[0].onend();await flush();assert.equal(announcer.utterance,null);
+  } finally {
+    globalThis.setTimeout=schedule;globalThis.clearTimeout=unschedule;
+    delete speechSynthesis.speaking;announcer.cancel();
+  }
+}
+console.log('Delayed native start callback leaves an idle, speaking button intact PASS');

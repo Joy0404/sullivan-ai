@@ -1,3 +1,4 @@
+import {PanelScreens} from './screens.js';
 import {request} from './client.js';
 import {createNotebook} from './notes.js';
 import {classifyLocalCommand,resolveStudentIntent,createInteractionFeedback} from './interaction-feedback.js';
@@ -20,7 +21,7 @@ import './learning-response.js';
 import './speech-profile.js';
 
 let notebook=null,notebookLecture=null,currentTask='home';
-const taskFocus=new Map();
+
 let current = null, user = null, lectures = [], generation = 0, actionGeneration = 0, lectureRequest=0;
 let positionMs = 0, previousMs = null, originMs = null, currentParagraph = null, sentenceIndex = 0;
 let announced = new Set(), tickBusy = false, saveChain = Promise.resolve(), saveTimer, autoSaveAt = 0;
@@ -34,7 +35,7 @@ let pendingPlayerPermission=null;
 let refreshRevision = 0;
 let pairRequest = null;
 let feedbackTicket=null,practiceTicket=null,practiceLoadRevision=0,practiceStartRevision=0,inflightQuestion=null,statusRequestRevision=0;
-const feedback=createInteractionFeedback({onChange:state=>{$('interaction-result').textContent=state.summary;}});
+const feedback=createInteractionFeedback({onChange:state=>{$('interaction-result').textContent=state.actionId?state.summary:'';}});
 const practice=createPracticeProgress();
 let practiceWriteChain=Promise.resolve();
 function renderPractice(){
@@ -53,17 +54,19 @@ function persistPractice(){
 function observePractice(event,ticket=practiceTicket,extra={}){
   if(practice.observe(event,{lessonId:current?.id,ticket,...extra})){renderPractice();persistPractice();status(practice.current().instruction);}
 }
-function showPractice(){renderPractice();$('practice-card').hidden=false;$('practice-title').focus();}
+function showPractice(){renderPractice();$('practice-card').hidden=false;screens.show($('practice-card'));}
+let displayedStatus='';
 async function showCurrentStatus(){
   const account=user,lesson=current,epoch=generation,recent=feedback.current().summary,revision=++statusRequestRevision;
   let playback='영상 연결 전';
   if(media.kind&&media.ready){try{const state=await media.state({allowPause:true});playback=state.paused?'강의 일시정지':'강의 재생 중';}catch{playback='영상 상태 확인 필요';}}
   if(account!==user||lesson!==current||epoch!==generation||revision!==statusRequestRevision)return false;
-  const taskName={home:'강의 목록',listen:'강의 듣기',notes:'필기',find:'내용 찾기',settings:'설정·관리'}[currentTask];
+  const taskName=screens.heading(screens.active)?.textContent || '내 강의';
   const work=recognition?'음성 명령 듣는 중':pendingRequests?'강의 질문 응답 대기 중':'새 명령 대기';
   const message=`${taskName}. ${playback}. ${work}. ${recent}${saveFailed?' 학습 기록 저장 재시도가 필요합니다.':''} ${current?'준비된 설명은 강의 듣기에서, 문단과 요약은 내용 찾기에서 확인하세요.':'배정된 강의를 먼저 선택하세요.'}`;
   if($('status').textContent===message){$('status').textContent='';await new Promise(resolve=>requestAnimationFrame(resolve));}
   if(account!==user||lesson!==current||epoch!==generation||revision!==statusRequestRevision)return false;
+  displayedStatus=message;
   status(message);
   return true;
 }
@@ -141,7 +144,7 @@ function clear() {
   practiceStartRevision++;
   feedback.reset();feedbackTicket=null;practice.suspend();practiceTicket=null;renderPractice();
   $('practice-card').hidden=true;
-  notebook?.reset();notebookLecture=null;taskFocus.clear();showTask('home',{focus:false});
+  notebook?.reset();notebookLecture=null;screens.reset();
   clearPlayerPermission();
   lectureRequest++;
   generation++; actionGeneration++; microphoneGeneration++; focusTicket++; announcer.cancel(); speaker.cancel(); stopVoice(); clearTimeout(saveTimer);
@@ -174,10 +177,10 @@ bindForm('pair-confirm-form',async()=>{
   if(!pairRequest)throw new Error('연결할 보호자를 먼저 확인하세요.');
   const result=await request('/extension/v1/student/connections/confirm',{method:'POST',body:{request_id:pairRequest,confirm:$('pair-confirm').checked,remote_login:$('pair-remote-login').checked,client_id:chrome.runtime.id}});
   if(result.remote_login)await installRemoteEnrollment(result.remote_login);
-  pairRequest=null;$('workspace-title').focus();$('pair-preview').hidden=true;await refreshConnections();await refresh();status('확인한 보호자와 연결했습니다. 보호자가 강의를 배정하면 목록에 나타납니다.');
+  pairRequest=null;screens.focus($('refresh-connections'));$('pair-preview').hidden=true;await refreshConnections();await refresh();status('확인한 보호자와 연결했습니다. 보호자가 강의를 배정하면 목록에 나타납니다.');
 });
 $('refresh-connections').addEventListener('click',()=>task($('refresh-connections'),async()=>{await refreshConnections();status('내 보호자 연결을 확인했습니다.');}));
-$('student-unlink-no').addEventListener('click',()=>{$('student-unlink-confirm').hidden=true;$('workspace-title').focus();});
+$('student-unlink-no').addEventListener('click',()=>{$('student-unlink-confirm').hidden=true;screens.focus($('refresh-connections'));});
 $('student-unlink-yes').addEventListener('click',()=>task($('student-unlink-yes'),async()=>{
   await request('/extension/v1/student/connections/unlink',{method:'POST',body:{student:user.id,confirm:true}});
   clear();$('workspace-title').focus();$('student-unlink-confirm').hidden=true;await refreshConnections();await refresh();status('보호자 연결과 이 보호자의 배정 이용을 종료했습니다. 내 개인 기록은 보존했습니다.');
@@ -203,7 +206,7 @@ async function refresh() {
   else if(focusRemoved)$('workspace-title').focus();
 }
 async function open(id) {
-  let selectedRequest=++lectureRequest;const interaction=focusTicket;
+  let selectedRequest=++lectureRequest;const interaction=focusTicket;const launcher=document.activeElement;const fromList=screens.active===$('task-home');
   if (current && (noteDirty || positionDirty || recordsDirty || saveFailed)){
     const enteredPosition=$('position').value;
     try { await save(true); }
@@ -213,8 +216,8 @@ async function open(id) {
       if(selectedRequest===lectureRequest&&!error.cancelled){
         if(interaction===focusTicket){
           const target=error.field||$('retry-save');
-          const task=target.closest('section[id^=task-]')?.id.slice(5)||'notes';
-          showTask(task,{restore:false});target.focus();
+
+          screens.focus(target);
         }else{
           const message=error.field?'강의를 바꾸지 못했습니다. 설정·관리에서 이어 듣기 위치를 0~86400초 이내의 정수로 고쳐 주세요.':'강의를 바꾸지 못했습니다. 저장하지 못한 기록은 필기에 남아 있습니다. 필기에서 학습 기록 다시 저장을 누르세요.';
           error.field=null;error.reported=true;status(message,true);
@@ -226,7 +229,7 @@ async function open(id) {
   }
   if(selectedRequest!==lectureRequest)return;
   const canMoveFocus=interaction===focusTicket||$('lesson').contains(document.activeElement);
-  clear();selectedRequest=lectureRequest;if(canMoveFocus)$('workspace-title').focus(); const ticket = generation,focus=focusTicket;
+  clear();if(fromList)showTask('home',{focus:false,origin:$('task-home-button')});selectedRequest=lectureRequest;if(canMoveFocus)$('workspace-title').focus(); const ticket = generation,focus=focusTicket;
   const data = await request(`/extension/v1/student/lectures/${id}`);
   if (ticket !== generation||selectedRequest!==lectureRequest) return;
   current = data; current.progress = {bookmarks: [], underlined: [], ...data.progress};
@@ -240,7 +243,7 @@ async function open(id) {
   renderMaterial(); renderRecords(); renderReview();
   $('open-original').disabled = !['youtube','direct','external'].includes(data.playback.kind);
   $('connect-active').disabled = $('open-original').disabled;
-  $('lesson').hidden = false;showTask('listen',{focus:false});if(canMoveFocus&&focus===focusTicket)$('lesson-title').focus();
+  $('lesson').hidden = false;showTask('listen',{focus:false,origin:launcher});if(canMoveFocus&&focus===focusTicket)$('lesson-title').focus();
   notebookLecture={id:current.id,title:current.title};await notebook.load();if(ticket!==generation||selectedRequest!==lectureRequest)return;
   await chrome.storage.local.set({[`last:${user.id}`]: id});
   if(ticket===generation&&selectedRequest===lectureRequest)status(`${analysisLabel(data.snapshot.analysis_status)}. ${hasLearningMaterial()?'준비된 자료를 열었습니다. 영상은 연결한 뒤 직접 재생하세요.':lessonData.notices.length?'확실치 않은 부분의 보류 안내를 준비했습니다. 원본을 연결한 뒤 재생하세요.':'원본 재생용 강의를 열었습니다. 연결 후 재생·명령·기록을 이용하세요.'}`);
@@ -282,23 +285,57 @@ function renderRecords() {
   if([...$('bookmark-selection').options].some(option=>option.value===value))$('bookmark-selection').value=value;
   $('bookmark-go').disabled=$('bookmark-delete').disabled=!current.progress.bookmarks.length;
 }
-function showTask(name,{focus=true,restore=true}={}) {
-  if(!['home','listen','notes','find','settings'].includes(name))return;
-  if(name==='notes'&&!notebookLecture){status('강의를 열거나 설정·관리의 보관된 내 필기에서 강의를 선택하세요.');name='settings';}
-  if(['listen','find'].includes(name)&&!current){status('강의 목록에서 강의를 먼저 선택하세요.');name='home';}
-  const previous=$('task-'+currentTask);
-  if(previous?.contains(document.activeElement))taskFocus.set(currentTask,document.activeElement);
-  if(currentTask==='notes')notebook?.flush().catch(reportError);
-  currentTask=name;
-  for(const taskName of ['home','listen','notes','find','settings']){
-    $('task-'+taskName).hidden=taskName!==name;
-    $('task-'+taskName+'-button').removeAttribute('aria-current');
+function setSettingsHeading(section, tagName) {
+  const title = section.querySelector(':scope > h2, :scope > h4');
+  if (!title || title.localName === tagName) return;
+  const replacement = document.createElement(tagName);
+  for (const attribute of title.attributes) replacement.setAttribute(attribute.name, attribute.value);
+  replacement.append(...title.childNodes);
+  title.replaceWith(replacement);
+}
+const loginScreens = new PanelScreens($('auth'));
+const entrySettings = [document.querySelector('.student-access'),$('remote-access-title').closest('section')];
+for (const section of entrySettings) {
+  $('auth').append(section);
+  loginScreens.register(section);
+}
+loginScreens.disclosures($('auth'));loginScreens.reset();
+const workspace = $('workspace-title').parentElement;
+workspace.id = 'student-work';
+const screens = new PanelScreens(workspace, page => {
+  if (displayedStatus && $('status').textContent===displayedStatus) $('status').textContent='';
+  displayedStatus='';
+  const name = page?.closest('[id^="task-"]')?.id.slice(5) || 'home';
+  if (currentTask === 'notes' && name !== 'notes') notebook?.flush().catch(reportError);
+  currentTask = name;
+  $('lesson').classList.toggle('outside-lesson',!page || !$('lesson').contains(page));
+  for (const id of ['lesson-title','source-label','analysis-status']) {
+    $(id).hidden=page!==$('task-listen') && page!==$('task-find');
   }
-  $('task-'+name+'-button').setAttribute('aria-current','page');
-  if(!focus)return;
-  const target=restore?taskFocus.get(name):null;
-  if(target?.isConnected&&!target.closest('[hidden]')){target.focus();if(target===$('note-body'))notebook.restoreCursor();}
-  else $({home:'home-title',listen:'player-title',notes:'notes-title',find:'find-title',settings:'settings-title'}[name]).focus();
+  for(const task of ['home','listen','find','notes','settings']) $('task-'+task).hidden=task!==name;
+  for (const button of $('student-menu').querySelectorAll('[data-task]')) {
+    if (button.dataset.task === name && page) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+});
+for (const name of ['home','listen','notes','find','settings']) {
+  const page = $('task-' + name);
+  page.hidden = false;
+  screens.register(page, {trigger:$('task-' + name + '-button')});
+}
+for (const page of document.querySelectorAll('#task-settings > section, #task-find > section, #legacy-records')) {
+  screens.register(page);
+}
+screens.register($('onboarding-card'), {trigger:$('context-help'),automatic:false});
+screens.register($('practice-card'), {trigger:$('show-practice'),automatic:false});
+screens.register($('note-editor'), {automatic:false});
+screens.disclosures(workspace);
+screens.reset();
+function showTask(name,{focus=true,origin=document.activeElement}={}) {
+  if (!['home','listen','notes','find','settings'].includes(name)) return;
+  if (name==='notes' && !notebookLecture) {status('강의를 열거나 설정·관리에서 보관된 내 필기를 선택하세요.');name='settings';}
+  if (['listen','find'].includes(name) && !current) {status('강의 목록에서 강의를 먼저 선택하세요.');name='home';}
+  screens.show($('task-'+name),{focus,origin});
 }
 function rememberExploration(){
   if(!current||originMs!==null)return;originMs=positionMs;
@@ -329,12 +366,9 @@ async function playConcept(concept){
     }catch(error){if(run===conceptRun){cancelConcept();reportError(error);}}finally{run.busy=false;}
   },100);
 }
-function showHelp(focus=true){
-  if(focus)showTask('home',{focus:false});
+function showHelp(){
   $('onboarding-card').hidden=false;
-  if(!focus)$('voice-status').textContent='처음 사용 안내가 열려 있습니다. 사용법 안내 버튼에서 단축키와 음성 모드를 확인하세요.';
-  if(focus)$('onboarding-title').focus();
-  if(settings.focus_voice&&!settings.reader_mode)announcer.say('Tab으로 이동하고 Enter로 선택하세요. Space 한 번은 재생·정지, 두 번은 전체 중지, 세 번은 타자 명령입니다. 현재 상태와 도움말은 항상 위쪽에 있습니다. 자세한 설명과 짧은 조작 연습은 강의 목록에서 열 수 있습니다.');
+  screens.show($('onboarding-card'));
 }
 function voiceReadyCue(){
   try{const context=new (window.AudioContext||window.webkitAudioContext)();context.resume();const tone=context.createOscillator(),gain=context.createGain();tone.frequency.value=740;gain.gain.value=.08;
@@ -358,20 +392,20 @@ async function startPractice(){
     if(state.paused!==true||state.ad)throw failed();
     practiceTicket=practice.start({lessonId:lesson.id,sample:true,connected:true});
     renderPractice();persistPractice();$('practice-card').hidden=false;
-    if(focus===focusTicket){showTask('listen',{focus:false});$('practice-title').focus();}
+    if(focus===focusTicket){screens.show($('practice-card'));}
     status('연습을 시작합니다. Space 한 번으로 재생한 뒤, 다시 한 번 눌러 일시정지하세요.');
   }catch(error){if(valid())throw error;}
 }
 actionLater();
 function actionLater(){
-  $('show-help').addEventListener('click',()=>showHelp());
+  $('listen-connect').addEventListener('click',()=>screens.focus($('connection-title')));
   $('context-help').addEventListener('click',()=>showHelp());
   $('current-status').addEventListener('click',()=>task($('current-status'),showCurrentStatus));
   $('show-practice').addEventListener('click',showPractice);
   $('practice-start').addEventListener('click',()=>task($('practice-start'),startPractice));
-  $('practice-connect').addEventListener('click',()=>{showTask('settings',{focus:false});$('connection-title').setAttribute('tabindex','-1');$('connection-title').focus();});
-  $('practice-skip').addEventListener('click',()=>{practiceStartRevision++;practice.skip();practiceTicket=null;persistPractice();$('practice-card').hidden=true;$('context-help').focus();});
-  $('onboarding-done').addEventListener('click',()=>task($('onboarding-done'),async()=>{const account=user;await request('/local/onboarding',{method:'POST'});if(user!==account)return;user.onboarded=1;const focused=$('onboarding-card').contains(document.activeElement);$('onboarding-card').hidden=true;if(focused)$('workspace-title').focus();status('사용법을 확인했습니다.');}));
+  $('practice-connect').addEventListener('click',()=>{screens.focus($('connection-title'));});
+  $('practice-skip').addEventListener('click',()=>{practiceStartRevision++;practice.skip();practiceTicket=null;persistPractice();screens.back();});
+  $('onboarding-done').addEventListener('click',()=>task($('onboarding-done'),async()=>{const account=user;await request('/local/onboarding',{method:'POST'});if(user!==account)return;user.onboarded=1;const focused=$('onboarding-card').contains(document.activeElement);if(focused)screens.back();status('사용법을 확인했습니다.');}));
   $('preview-voice').addEventListener('click',()=>task($('preview-voice'),async()=>{announcer.cancel(true);device={voice_uri:$('speech-voice').value,speech_pitch:Number($('speech-pitch').value),speech_style:$('speech-style').value};await speaker.say('강의의 흐름을 함께 살펴봅니다. AI는 검증된 화면 정보를 안내합니다.');}));
   $('read-review').addEventListener('click',()=>task($('read-review'),async()=>{needLesson();rememberExploration();await speaker.say($('review').textContent);}));
 }
@@ -530,6 +564,7 @@ async function tick() {
       }
     }
     if (state.ad || !state.verified || !Number.isFinite(state.durationMs)) { previousMs = null; return; }
+    if (settings.auto_description && announcer.utterance && !state.paused) return;
     if (settings.auto_description && !state.paused && !speaker.active && !conceptRun) {
       const gap = SullivanPlayback.selectDueGap({gaps: playbackGaps(), announcedIds: announced, previousMs, currentMs: positionMs});
       if (gap) {
@@ -600,7 +635,7 @@ async function search(query) {
     return item;
   }));
   if (!matches.length) $('search-results').append(node('p', '연결된 개념을 찾지 못했습니다.'));
-  $('search-title').focus(); status(`개념 검색 결과 ${matches.length}개입니다.`);
+  screens.focus($('search-title')); status(`개념 검색 결과 ${matches.length}개입니다.`);
 }
 function showResponse(title, text, label = '') {
   const item = node('article'); item.append(node('h5', title), node('p', label), node('p', text)); $('chat-log').append(item);
@@ -680,12 +715,12 @@ export async function command(text, forceSpeak = false) {
 }
 async function commandImpl(text, forceSpeak, intent) {
   if(SullivanLearning.unsupported(text)){status(SullivanLearning.scope);return;}
-  if(intent.type==='question'){showTask('find',{restore:false});return ask(text,forceSpeak);}
+  if(intent.type==='question'){needLesson();screens.focus($('chat-title'));return ask(text,forceSpeak);}
   if(/사용법|단축키.*알려/.test(text)){showHelp();return true;}
   if(/^(?:결과\s*)?[0-9]+(?:번)?(?:\s*선택)?$/.test(text)){const item=SullivanConcepts.search(concepts(),$('search-form').elements.query.value)[Number(text.match(/[0-9]+/)[0])-1];if(item)return playConcept(item);}
   if(/원래.*(?:곳|위치)|듣던.*(?:곳|위치)/.test(text))return returnToOrigin();
   if (intent.type === 'pause') return stopAll();
-  if (intent.type === 'lecture_list' || intent.type === 'home' || intent.type === 'save_home') { if (current) await save(); await stopAll(false);showTask('home',{restore:false});return; }
+  if (intent.type === 'lecture_list' || intent.type === 'home' || intent.type === 'save_home') { if (current) await save(); await stopAll(false);showTask('home');return; }
   if (intent.type === 'open_lecture') {
     const lesson = intent.ordinal ? lectures[intent.ordinal - 1] : lectures.find(l => l.title.includes(intent.title));
     if (!lesson) throw new Error('강의 번호 또는 제목을 확인하세요.'); return open(lesson.id);
@@ -700,20 +735,20 @@ async function commandImpl(text, forceSpeak, intent) {
   }
   needLesson();
   if (intent.type === 'play' || intent.type === 'resume_lecture') {
-    showTask('listen',{restore:false});
+    showTask('listen');
     return startPlayback(intent.type==='resume_lecture');
   }
   if (intent.type === 'auto_narration') { settings.auto_description = intent.enabled; fillPreferences(); return savePreferences(); }
   if (intent.type === 'describe') return describe();
   if (intent.type === 'summary_audio' || intent.type === 'summary_three') {if(!hasLearningMaterial())throw new Error('요약에는 자막·지문 또는 실제 분석 결과가 필요합니다.');await speaker.say(SullivanLearning.respond(current.snapshot, '3줄 요약', positionMs).text);return true;}
-  if (intent.type === 'paragraph' || /문장|강조|지문.*흐름|전체.*지문/.test(text)){showTask('find',{restore:false,focus:currentTask!=='find'});return paragraphCommand(text);}
+  if (intent.type === 'paragraph' || /문장|강조|지문.*흐름|전체.*지문/.test(text)){screens.focus($('paragraph-title'));return paragraphCommand(text);}
   if (intent.type === 'concept' || /찾아|검색/.test(text)) return search(text.replace(/핵심|키워드|개념|찾아\s*줘|검색해\s*줘|검색|해줘/g, '').trim() || '전체');
-  if (/학습 기록|북마크|메모/.test(text)) {showTask('notes',{focus:false});($('legacy-records').hidden?$('notes-title'):$('records-title')).focus();return;}
+  if (/학습 기록|북마크|메모/.test(text)) {showTask('notes',{focus:false});screens.focus($('legacy-records').hidden?$('notes-title'):$('records-title'));return;}
   if (intent.type === 'panel') {
     const target = {'review-panel': 'review-title', 'study-panel': 'review-title', 'chat-panel': 'chat-title', 'watch-panel': 'player-title', 'passage-panel': 'search-title', 'evidence-panel': 'evidence'}[intent.panelId];
-    if (target) {showTask(target==='player-title'?'listen':'find',{focus:false}); $(target).closest('details')?.setAttribute('open', ''); $(target).focus(); return; }
+    if (target) {showTask(target==='player-title'?'listen':'find',{focus:false}); screens.focus($(target)); return; }
   }
-  showTask('find',{restore:false});return ask(text, forceSpeak);
+  screens.focus($('chat-title'));return ask(text, forceSpeak);
 }
 function fillPreferences() {
   for (const key of Object.keys(defaults)) {
@@ -893,10 +928,9 @@ const keyboard=installStudentKeyboard({gesture,enabled:()=>$('space-enabled').ch
   releasePanel:()=>{stopAll(false);$('panel-keyboard').textContent='패널 키보드 모드 다시 시작';status('패널 키보드 모드를 해제했습니다. F6 또는 Tab으로 브라우저 영역으로 이동할 수 있습니다.');},
   onFocus:()=>{$('panel-keyboard').textContent='패널 키보드 모드 사용 중';}
 });
-window.addEventListener('blur',()=>{announcer.cancel();if(recognition)stopVoice();});
+window.addEventListener('blur',()=>{if(recognition)stopVoice();});
 for(const event of ['keydown','pointerdown','input'])document.addEventListener(event,()=>{if(!suppressFocus)focusTicket++;},true);
 document.addEventListener('focusin',event=>{
-  if($('task-'+currentTask)?.contains(event.target))taskFocus.set(currentTask,event.target);
   if(!document.querySelector('dialog[open]')&&event.isTrusted&&document.hasFocus())remoteInput=false;
   if(suppressFocus||(dialogResume&&!$('text-dialog').open))return;
   focusTicket++;
@@ -934,7 +968,7 @@ $('panel-keyboard').addEventListener('click',()=>{keyboard.enter();$('workspace'
 function focusPanel(){
   if(!inPanel)return;
   window.focus();keyboard.enter();
-  const target=$('workspace').hidden?[$('username'),$('oauth-login'),$('main')].find(el=>el?.getClientRects().length):document.querySelector('#task-'+currentTask+' :is(h3,h4)')||$('workspace-title');
+  const target=$('workspace').hidden?[$('username'),$('oauth-login'),$('main')].find(el=>el?.getClientRects().length):screens.pages.get(screens.active)?.heading||$('workspace-title');
   target?.focus();
 }
 const panelWindow=inPanel?chrome.windows.getCurrent().then(win=>win.id):null;
@@ -1034,7 +1068,9 @@ window.speechSynthesis?.addEventListener?.('voiceschanged',()=>voices());
 await chrome.storage.local.setAccessLevel({accessLevel: 'TRUSTED_CONTEXTS'});
 applySettings();
 $('voice-consent').addEventListener('change',async()=>{if(!$('voice-consent').checked)stopVoice();if(user){const key=`keys:${user.id}`;const saved=(await chrome.storage.local.get(key))[key]||{};await chrome.storage.local.set({[key]:{...saved,voice_consent:$('voice-consent').checked}});}});
-notebook=createNotebook({context:()=>user&&notebookLecture?{account:user.id,lecture:notebookLecture.id,allowNew:current?.id===notebookLecture.id,title:notebookLecture.title}:null,position:()=>current?.id===notebookLecture?.id?positionMs:0,pause:()=>stopAll(false),reportError});
+notebook=createNotebook({context:()=>user&&notebookLecture?{account:user.id,lecture:notebookLecture.id,allowNew:current?.id===notebookLecture.id,title:notebookLecture.title}:null,position:()=>current?.id===notebookLecture?.id?positionMs:0,pause:()=>stopAll(false),reportError,
+  openEditor:()=>screens.show($('note-editor'),{focus:false}),
+  closeEditor:()=>{if(screens.active===$('note-editor'))screens.back();}});
 async function refreshNotebooks(){
   const account=user,list=await request('/extension/v1/student/notebooks');if(user!==account)return;
   const selected=$('notebook-lecture').value;$('notebook-lecture').replaceChildren(...list.map(entry=>node('option',`${entry.title} · ${entry.count}개`,{value:entry.id})));
@@ -1044,7 +1080,7 @@ async function refreshNotebooks(){
 action('refresh-notebooks',refreshNotebooks);
 action('open-notebook',async()=>{
   const id=$('notebook-lecture').value;if(!id)throw new Error('보관된 필기가 없습니다. 강의를 열고 필기를 시작하세요.');
-  await notebook.flush();notebook.reset();notebookLecture={id,title:$('notebook-lecture').selectedOptions[0].textContent};taskFocus.delete('notes');showTask('notes',{restore:false});await notebook.load();
+  await notebook.flush();notebook.reset();notebookLecture={id,title:$('notebook-lecture').selectedOptions[0].textContent};showTask('notes');await notebook.load();
 });
 for(const control of document.querySelectorAll('[data-task]'))control.addEventListener('click',()=>showTask(control.dataset.task));
 action('short-summary',()=>command('세 줄 요약'));
@@ -1055,12 +1091,19 @@ action('selected-read',()=>speaker.say(sentences()[sentenceIndex]?.text||'선택
 action('selected-paragraph-read',()=>readParagraph(paragraphs().find(p=>p.paragraph_id===currentParagraph)));
 action('selected-jump',()=>{const timestamp=sentences()[sentenceIndex]?.timestamp_ms;if(!Number.isFinite(timestamp))throw new Error('이 문장에 연결된 강의 시점이 없습니다. 원문 텍스트를 확인하세요.');rememberExploration();return seek(timestamp);});
 action('selected-underline',()=>paragraphCommand(`현재 문단 밑줄 ${current.progress.underlined.includes(currentParagraph)?'해제':'표시'}`));
-action('selected-note',async()=>{const id=sentences()[sentenceIndex]?.sentence_id;if(notebookLecture?.id!==current.id){notebook.reset();notebookLecture={id:current.id,title:current.title};await notebook.load();}showTask('notes',{restore:false});await notebook.startAtSource(id);});
+action('selected-note',async()=>{const id=sentences()[sentenceIndex]?.sentence_id;if(notebookLecture?.id!==current.id){notebook.reset();notebookLecture={id:current.id,title:current.title};await notebook.load();}showTask('notes');await notebook.startAtSource(id);});
 action('bookmark-go',()=>{const entry=current.progress.bookmarks[Number($('bookmark-selection').value)];if(entry)return seek(entry.timestamp_ms||0);});
 action('bookmark-delete',async()=>{current.progress.bookmarks.splice(Number($('bookmark-selection').value),1);recordsDirty=true;renderRecords();await save();status('선택한 북마크를 삭제했습니다.');});
 window.addEventListener('pagehide',()=>notebook.flush().catch(()=>{}));
 await boot(async account => {
-  user = account;for(const element of document.querySelectorAll('.student-access,#account-controls,#remote-access-title')){const section=element.id==='remote-access-title'?element.closest('section'):element;$('account-settings-slot').append(section);for(const heading of section.querySelectorAll('h2')){const replacement=document.createElement('h4');for(const attr of heading.attributes)replacement.setAttribute(attr.name,attr.value);replacement.append(...heading.childNodes);heading.replaceWith(replacement);}}
+  user = account;
+  for (const section of [...entrySettings, $('account-controls')]) {
+    $('account-settings-slot').append(section);
+    setSettingsHeading(section, 'h4');
+    if (!screens.pages.has(section)) screens.register(section);
+    screens.disclosures(section);
+  }
+  screens.render();
   const practiceLoad=++practiceLoadRevision;practice.configure(account.id);renderPractice();
   const practiceSaved=await chrome.storage.local.get(`practice:v1:${account.id}`).catch(()=>({}));
   if(user!==account||practiceLoad!==practiceLoadRevision)return;
@@ -1073,8 +1116,18 @@ await boot(async account => {
   $('voice-consent').checked=Boolean(local[`keys:${user.id}`]?.voice_consent);
   await refresh();
   await refreshConnections();await refreshNotebooks().catch(reportError);
-  if(!account.onboarded)showHelp(false);
+  if(!account.onboarded && !$('voice-status').textContent) $('voice-status').textContent='처음이라면 도움말에서 키보드 조작을 확인하세요.';
   const requested = new URL(location.href).searchParams.get('lecture');
   if (requested && lectures.some(l => l.id === requested)) await open(requested);
-}, () => { for(const selector of ['.student-access','#remote-access-title']){const element=document.querySelector(selector),section=element?.id==='remote-access-title'?element.closest('section'):element;if(section){for(const heading of section.querySelectorAll('h4')){const replacement=document.createElement('h2');for(const attr of heading.attributes)replacement.setAttribute(attr.name,attr.value);replacement.append(...heading.childNodes);heading.replaceWith(replacement);}$('main').insertBefore(section,$('auth'));}}clear();$('onboarding-card').hidden=true; user = null; lectures = [];$('notebook-lecture').replaceChildren(); pairRequest=null;$('pair-remote-login').checked=false;$('remote-consent').checked=false;$('pair-preview').hidden=true;$('student-unlink-confirm').hidden=true;$('my-connections').replaceChildren();$('pair-preview-form').reset();$('lectures').replaceChildren(); },{beforeUserFocus:account=>{announcer.cancel();speaker.cancel();applySettings(account.settings);}});
+},
+() => {
+  for (const section of entrySettings) {
+    screens.pages.get(section)?.trigger?.remove();
+    screens.pages.delete(section);
+    setSettingsHeading(section, 'h2');
+    $('auth').append(section);
+  }
+  clear();
+  loginScreens.reset();
+  $('onboarding-card').hidden=true; user = null; lectures = [];$('notebook-lecture').replaceChildren(); pairRequest=null;$('pair-remote-login').checked=false;$('remote-consent').checked=false;$('pair-preview').hidden=true;$('student-unlink-confirm').hidden=true;$('my-connections').replaceChildren();$('pair-preview-form').reset();$('lectures').replaceChildren(); },{beforeUserFocus:account=>{announcer.cancel();speaker.cancel();applySettings(account.settings);}});
 initializeRemoteLoginUI();

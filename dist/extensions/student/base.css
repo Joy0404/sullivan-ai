@@ -56,3 +56,13 @@ button.secondary:hover { background:var(--brand-soft); color:var(--ink); }
   #workspace:has(#task-home) button {padding-inline:10px}
   #workspace:has(#task-home) :is(section,details) {margin-bottom:14px}
 }
+
+.screen-hidden { display: none !important; }
+.screen-back { margin-bottom: .65rem; }
+button[aria-controls] { margin: .2rem .35rem .2rem 0; }
+#interaction-result:empty, #voice-status:empty { margin: 0; }
+main:has(#workspace:not([hidden])) > h1, .screen-reader-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#lesson.outside-lesson { display: none; }
+
+.screen-title { font-size: 1.25rem; line-height: 1.4; margin-block: .5rem .85rem; }

@@ -46,11 +46,7 @@
 
 <div id="workspace" hidden><section aria-labelledby="workspace-title">
 <h2 id="workspace-title" tabindex="-1">내 강의</h2>
-<nav aria-label="작업 선택"><button id="task-home-button" type="button" data-task="home" aria-current="page">강의 목록</button><button id="task-listen-button" type="button" data-task="listen">강의 듣기</button><button id="task-notes-button" type="button" data-task="notes">필기</button><button id="task-find-button" type="button" data-task="find">내용 찾기</button><button id="task-settings-button" type="button" data-task="settings">설정·관리</button></nav>
-<div class="actions"><button id="stop" type="button">영상·해설 모두 중지</button><button id="type-command" type="button">타자 명령 창 열기</button><button id="voice" type="button">음성 명령 시작</button></div><h3 id="command-title" tabindex="-1">음성·타자 명령</h3><p id="voice-status" role="status" aria-atomic="true"></p>
-<p id="reader-description" role="status" aria-atomic="true"></p>
-<div class="actions"><button id="current-status" type="button">현재 상태</button><button id="context-help" type="button">도움말</button></div>
-<p id="interaction-result" aria-live="off">최근 명령이 없습니다.</p>
+<nav id="student-menu" aria-label="작업 선택"><button id="task-home-button" type="button" data-task="home" aria-current="page">강의 목록</button><button id="task-listen-button" type="button" data-task="listen">강의 듣기</button><button id="task-notes-button" type="button" data-task="notes">필기</button><button id="task-find-button" type="button" data-task="find">내용 찾기</button><button id="task-settings-button" type="button" data-task="settings">설정·관리</button></nav>
 <section id="practice-card" hidden aria-labelledby="practice-title">
   <h3 id="practice-title" tabindex="-1">짧은 조작 연습</h3>
   <p>사전 준비 샘플에서 직접 연습합니다. 영상을 새로 분석하지 않습니다. 안내·상태·연습에는 생성형 모델을 호출하지 않습니다.</p>
@@ -58,19 +54,19 @@
   <div class="actions"><button id="practice-start" type="button">샘플에서 연습 시작·다시 하기</button><button id="practice-connect" type="button">영상 연결 방법 확인</button><button id="practice-skip" type="button">나중에 하기·닫기</button></div>
   <p>음성은 선택 사항입니다. 마이크 동의 후 “현재 상태”라고 말해 볼 수 있습니다. 타자 명령으로도 같은 기능을 사용할 수 있습니다.</p>
 </section>
-<section id="task-home" aria-labelledby="home-title"><h3 id="home-title" tabindex="-1">강의 목록</h3>  <p class="notice">배정된 강의를 고르고 원본 탭이나 직접 선택한 영상을 연결하세요. 해설은 준비된 분석 자료를 재생 시점에 맞춰 읽으며, 현재 화면을 새로 촬영·분석하지 않습니다.</p>
-  <div class="actions"><button id="resume" type="button">최근 강의 이어 듣기</button><button id="refresh" type="button">배정된 강의 새로고침</button><button id="full-view" type="button" class="secondary">전체 수강 화면 열기</button></div>
-  <div class="actions"><button id="show-help" type="button" class="secondary">사용법 다시 보기</button><button id="show-practice" type="button">짧은 조작 연습 열기</button></div>
-  <section id="onboarding-card" hidden aria-labelledby="onboarding-title"><h3 id="onboarding-title" tabindex="-1">학생 사용법</h3><div id="onboarding-copy">
+<section id="task-home" aria-labelledby="home-title"><h3 id="home-title" tabindex="-1">강의 목록</h3>  <p class="notice">강의를 선택하세요. 해설은 미리 준비된 자료를 사용합니다.</p>
+  <ul id="lectures"></ul><div class="actions"><button id="resume" type="button">최근 강의 이어 듣기</button><button id="refresh" type="button">배정된 강의 새로고침</button><button id="full-view" type="button" class="secondary">전체 수강 화면 열기</button></div>
+
+  <section id="onboarding-card" hidden aria-labelledby="onboarding-title"><h3 id="onboarding-title" tabindex="-1">학생 사용법</h3><button id="show-practice" type="button">짧은 조작 연습 열기</button><div id="onboarding-copy">
     <p>Tab은 다음, Shift 또는 Shift+Tab은 이전 항목입니다. Enter로 버튼을 실행합니다. Esc는 패널 키보드 모드를 해제하고 F6로 Chrome 영역을 이동할 수 있습니다.</p>
     <p>홈과 수강 화면에서 Space 한 번은 영상 재생·정지, 두 번은 영상·음성·진행 기능 중지, 세 번은 텍스트 명령입니다. 3초 누른 채 명령을 말하고 떼면 실행합니다. 처음 한 번 마이크 동의·허용이 필요합니다.</p>
     <p>강의 목록, 1번 강의 열어줘, 영상 재생, 세 줄 요약, 다음 문단, 원래 듣던 곳으로, 학습 기록, 사용법처럼 말하거나 입력하세요. 입력칸의 Space는 띄어쓰기이며 설명이나 요청 중 두 번 누르면 중지합니다.</p>
     <p>원본 파일은 학생 기기에 따로 전달받아 선택합니다. 식별이 일치해야 자동 해설을 켭니다. 소리가 없으면 음성 안내 시작·시험을 누르세요. 외부 스크린리더는 읽기 방식에서 선택합니다.</p>
     <p>강의가 없으면 보호자의 배정과 공개 상태를 확인하고 목록을 새로고침하세요. 저장 실패 시 학습 기록 다시 저장 버튼으로 재시도하세요. 새 필기는 이 기기에 초안을 보존하며 다시 저장할 수 있습니다. 기존 메모·위치·북마크·밑줄도 그대로 보존합니다. API 키·비밀번호·원본을 문의 메시지로 보내지 마세요.</p>
   </div><button id="onboarding-done" type="button">사용법 확인 완료</button></section>
-  <ul id="lectures"></ul>
+
 </section>
-<section id="lesson" hidden aria-labelledby="lesson-title"><h3 id="lesson-title" tabindex="-1"></h3><p id="source-label"></p><p id="analysis-status" aria-live="off"></p>
+<section id="lesson" hidden aria-labelledby="lesson-title"><h3 data-screen-persist id="lesson-title" tabindex="-1"></h3><p data-screen-persist id="source-label"></p><p data-screen-persist id="analysis-status" aria-live="off"></p>
 <section id="task-listen" hidden aria-labelledby="player-title">    <div>
       <h4 id="player-title" tabindex="-1">강의 조작</h4>
       <video id="local-video" preload="metadata" hidden tabindex="-1" aria-label="연결한 로컬 강의 영상"></video>
@@ -79,7 +75,7 @@
       <p id="playback-state" aria-live="off"></p><p id="current-description" class="notice" tabindex="-1"></p>
       <p id="player-status" role="status"></p>
     </div>
-<button id="short-summary" type="button">짧은 요약 듣기</button></section>
+<button id="listen-connect" type="button">강의 영상 연결</button><button id="short-summary" type="button">짧은 요약 듣기</button></section>
 <section id="task-find" hidden aria-labelledby="find-title"><h4 id="find-title" tabindex="-1">내용 찾기</h4><section aria-labelledby="selection-title"><h4 id="selection-title">선택한 원문 조작</h4>
 <label>문단 선택<select id="paragraph-selection"></select></label><label>문장 선택<select id="sentence-selection"></select></label><p id="selected-source" aria-live="off"></p>
 <div class="actions"><button id="selected-read" type="button">선택 문장 듣기</button><button id="selected-paragraph-read" type="button">선택 문단 듣기</button><button id="selected-jump" type="button">선택 위치로 강의 이동</button><button id="selected-underline" type="button" aria-pressed="false">선택 문단 밑줄</button><button id="selected-note" type="button">선택 문장에 필기</button></div></section>    <details><summary>준비된 자료 본문</summary><div id="material" tabindex="-1"></div></details>
@@ -96,7 +92,7 @@
       <label class="check"><input id="speak-answer" type="checkbox" checked>답변을 앱 음성으로 듣기</label>
       <p id="answer-status" role="status" aria-atomic="true"></p><div id="chat-log" role="region" tabindex="-1" aria-label="학습 대화 결과"></div>
     </section>
-    <section aria-labelledby="review-title"><h4 id="review-title" tabindex="-1">복습 자료</h4><button id="read-review" type="button">복습 전체 듣기</button><details><summary>복습 내용 펼치기</summary><div id="review"></div></details><button id="export-notes" type="button">기존 학습 자료·메모 내보내기</button></section>
+    <section aria-labelledby="review-title"><h4 id="review-title" tabindex="-1">복습 자료</h4><button id="read-review" type="button">복습 전체 듣기</button><details><summary>복습 내용</summary><div id="review"></div></details><button id="export-notes" type="button">기존 학습 자료·메모 내보내기</button></section>
     <details><summary>설명의 근거와 보류 이유</summary><div id="evidence" tabindex="-1"><h4>설명 판단 근거</h4></div></details>
 </section></section>
 <section id="task-notes" hidden aria-labelledby="notes-title">
@@ -129,7 +125,7 @@
 </section>
 <dialog id="note-source-dialog" aria-labelledby="note-source-title"><h3 id="note-source-title" tabindex="-1">연결 원문 (읽기 전용)</h3><p id="note-source-text"></p><p id="note-source-load-status" role="status" aria-atomic="true"></p><button id="close-note-source" type="button">필기 커서로 돌아가기</button></dialog>
 <section id="task-settings" hidden aria-labelledby="settings-title"><h3 id="settings-title" tabindex="-1">설정·관리</h3>
-<div id="account-settings-slot"></div><section aria-labelledby="notebook-library-title"><h4 id="notebook-library-title">보관된 내 필기</h4><p>배정이 끝나도 내 필기 본문은 보존합니다. 연결 원문은 현재 공개 가능 여부를 다시 검사합니다.</p><button id="refresh-notebooks" type="button">내 필기 강의 목록 새로고침</button><label>필기를 확인할 강의<select id="notebook-lecture"></select></label><button id="open-notebook" type="button">선택 강의의 내 필기 열기</button></section>  <details><summary>보호자 연결과 공유 범위</summary>
+<section id="account-settings-slot"><h4 id="account-access-heading">읽기 방식과 계정 관리</h4></section><section aria-labelledby="notebook-library-title"><h4 id="notebook-library-title">보관된 내 필기</h4><p>배정이 끝나도 내 필기 본문은 보존합니다. 연결 원문은 현재 공개 가능 여부를 다시 검사합니다.</p><button id="refresh-notebooks" type="button">내 필기 강의 목록 새로고침</button><label>필기를 확인할 강의<select id="notebook-lecture"></select></label><button id="open-notebook" type="button">선택 강의의 내 필기 열기</button></section>  <details><summary>보호자 연결과 공유 범위</summary>
     <p>연결하면 보호자가 강의를 배정하고 학습 위치·기록 개수 요약·기본 설정을 확인할 수 있습니다. 메모·질문 원문은 공유하지 않습니다.</p>
     <form id="pair-preview-form"><label>보호자에게 받은 일회용 코드<input name="code" required minlength="10" maxlength="40" autocomplete="off" aria-describedby="pair-help"></label><p id="pair-help">10분 안에 입력하고, 다음 화면에서 보호자 이름을 직접 확인하세요.</p><button type="submit">연결할 보호자와 공유 범위 확인</button></form>
     <section id="pair-preview" hidden aria-labelledby="pair-preview-title"><h3 id="pair-preview-title" tabindex="-1">연결 승인</h3><p id="pair-guardian"></p><p id="pair-sharing"></p><form id="pair-confirm-form"><label class="check"><input id="pair-confirm" type="checkbox" required aria-describedby="pair-guardian pair-sharing">이 보호자와 위 범위를 공유하는 데 동의합니다.</label><label class="check"><input id="pair-remote-login" type="checkbox" aria-describedby="remote-login-help">로그아웃 후에도 이 기기에서 보호자가 학생 로그인을 시작하도록 허용합니다. (선택)</label><button type="submit" aria-describedby="pair-guardian pair-sharing">확인한 보호자와 연결</button></form></section>
@@ -169,10 +165,14 @@
       <p>음성 선택·음높이·키보드 설정은 이 기기의 내 계정에 저장합니다. Tab과 Shift+Tab은 패널 안에서 순환하고 Shift만 눌러도 이전 항목으로 이동합니다. Esc로 키보드 모드를 해제할 수 있습니다. 음질은 설치된 브라우저 음성에 따라 다릅니다. 연결한 강의 플레이어에서도 Space 명령을 사용할 수 있습니다. 사이트 입력란과 버튼에서는 기존 키를 사용합니다. Chrome 확장 단축키 설정에서 패널 열기·전체 중지 키를 변경할 수 있습니다.</p>
     </details>
 <label class="check"><input id="voice-consent" type="checkbox">브라우저 음성 인식을 사용합니다. 브라우저의 음성 서비스에 음성이 전송될 수 있습니다.</label><button id="microphone-permission" type="button">마이크 허용·음성 명령 준비</button></section>
+<div data-screen-persist class="actions"><button id="stop" type="button">영상·해설 모두 중지</button><button id="type-command" type="button">타자 명령 창 열기</button><button id="voice" type="button">음성 명령 시작</button></div><h3 class="screen-reader-only" id="command-title" tabindex="-1">음성·타자 명령</h3><p data-screen-persist id="voice-status" role="status" aria-atomic="true"></p>
+<p data-screen-persist id="reader-description" role="status" aria-atomic="true"></p>
+<div data-screen-persist class="actions"><button id="current-status" type="button">현재 상태</button><button id="context-help" type="button">도움말</button></div>
+<p data-screen-persist id="interaction-result" aria-live="off"></p>
   <dialog id="text-dialog" aria-labelledby="text-dialog-title" aria-describedby="dialog-help"><h3 id="text-dialog-title">타자 명령</h3><p id="dialog-help">명령을 입력하고 Enter로 실행하세요. Esc는 취소입니다.</p><form id="dialog-form"><label>명령<input id="text-command" name="command" required maxlength="2000" aria-describedby="dialog-help"></label><button type="submit">실행</button><button id="close-dialog" type="button" class="secondary">취소</button></form></dialog>
   <dialog id="voice-permission-dialog" aria-labelledby="voice-permission-title" aria-describedby="voice-permission-help"><h3 id="voice-permission-title">음성 명령을 위한 마이크 허용</h3><p id="voice-permission-help">음성 명령은 Chrome의 음성 서비스로 음성이 전송될 수 있습니다. 동의하면 마이크 권한을 요청하고 음성 명령을 시작합니다. 타자 명령은 Space 세 번으로 사용할 수 있습니다.</p><button id="allow-voice" type="button">동의하고 마이크 허용·음성 명령 시작</button><button id="cancel-voice-permission" type="button" class="secondary">취소</button></dialog>
 </section>
 </div>
 
-<details><summary>키보드 사용 안내</summary><p>Tab과 Shift+Tab은 패널 안에서 이동합니다. Shift만 누르면 이전 항목, Enter는 버튼 실행입니다. 강의에서 Space 1회는 재생·정지, 2회는 전체 중지, 3회는 텍스트 명령, 3초 누르기는 음성 명령입니다. Esc로 패널 키보드 모드를 해제하고 F6로 Chrome 영역을 이동할 수 있습니다.</p></details>
-</main><footer><p>분리 개발 버전 0.4.10 · 기존 웹도 계속 이용할 수 있습니다.</p></footer></body></html>
+
+</main><footer><p>Sullivan AI · 0.4.11</p></footer></body></html>

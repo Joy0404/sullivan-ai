@@ -11,7 +11,7 @@ SOURCE = ROOT / 'apps/extensions'
 STUDENT_MODULES = ('media.js', 'speech.js', 'video-control.js', 'media-store.js', 'keyboard.js', 'lesson-data.js', 'notes.js', 'remote-login-worker.js', 'remote-login-ui.js', 'interaction-feedback.js', 'practice-progress.js', 'player-keys.js', 'command.js', 'command.html')
 LEARNING_MODULES = ('playback-scheduler.js', 'narration-context.js', 'passage-tools.js',
                     'concept-tools.js', 'voice-command-router.js', 'space-gesture.js')
-VERSION = '0.4.10'
+VERSION = '0.4.11'
 
 
 def learning_response():
@@ -42,7 +42,7 @@ def build(server='http://127.0.0.1:8770', output=None):
     for role, label in [('student', '학생'), ('guardian', '보호자')]:
         target = output / role
         target.mkdir(parents=True, exist_ok=True)
-        expected = {'client.js', 'ui.js', 'accounts.js', 'analysis-status.js', 'base.css', 'tokens.css', 'app.js', 'worker.js', 'config.js', 'manifest.json', 'index.html', 'icons'}
+        expected = {'client.js', 'ui.js', 'accounts.js', 'analysis-status.js', 'screens.js', 'base.css', 'tokens.css', 'app.js', 'worker.js', 'config.js', 'manifest.json', 'index.html', 'icons'}
         if role == 'guardian':expected.add('entry.js')
         if role == 'student':
             expected.update(STUDENT_MODULES + LEARNING_MODULES + ('learning-response.js', 'speech-profile.js'))
@@ -51,7 +51,7 @@ def build(server='http://127.0.0.1:8770', output=None):
         icons=target/'icons';icons.mkdir(exist_ok=True)
         if {path.name for path in icons.iterdir()}-{'16.png','32.png','48.png','128.png'}:raise ValueError('아이콘 폴더에 예상하지 않은 파일이 있습니다.')
         for size in (16,32,48,128):(icons/f'{size}.png').write_bytes(icon(role,size))
-        for name in ('client.js', 'ui.js', 'accounts.js', 'analysis-status.js', 'base.css'):
+        for name in ('client.js', 'ui.js', 'accounts.js', 'analysis-status.js', 'screens.js', 'base.css'):
             shutil.copyfile(SOURCE / 'shared' / name, target / name)
         shutil.copyfile(ROOT/'apps/web/tokens.css',target/'tokens.css')
         for name in ('app.js', 'worker.js'):
@@ -97,7 +97,6 @@ def build(server='http://127.0.0.1:8770', output=None):
 <div class="actions"><button id="voice-test" type="button">음성 안내 시작·시험</button><button id="panel-keyboard" type="button" class="secondary">패널 키보드 모드 사용 중</button></div>
 <p id="speech-status" role="status" aria-atomic="true">Tab은 다음 항목, Shift 또는 Shift+Tab은 이전 항목입니다. Esc는 패널 키보드 모드 해제, F6는 Chrome 영역 이동입니다.</p>
 <p>강의에서 Space 한 번: 재생·정지 / 두 번: 영상·음성·진행 기능 중지 / 세 번: 텍스트 명령 / 3초 누르기: 음성 명령. 버튼 실행은 Enter를 사용하세요. 입력칸과 체크 상자의 Space는 기본 동작을 유지합니다.</p></section>''' if role=='student' else ''
-        keyboard_help='Tab과 Shift+Tab은 패널 안에서 이동합니다. Shift만 누르면 이전 항목, Enter는 버튼 실행입니다. 강의에서 Space 1회는 재생·정지, 2회는 전체 중지, 3회는 텍스트 명령, 3초 누르기는 음성 명령입니다. Esc로 패널 키보드 모드를 해제하고 F6로 Chrome 영역을 이동할 수 있습니다.' if role=='student' else 'Tab과 Shift+Tab으로 이동하고 Enter 또는 Space로 버튼을 선택하세요. 오류는 안내 영역에서 확인할 수 있습니다.'
         remote_access='''<section aria-labelledby="remote-access-title"><h2 id="remote-access-title" tabindex="-1">보호자 로그인 지원</h2>
 <p id="remote-login-help">처음 한 번 가입·로그인하고 보호자 연결을 승인하세요. 이 기기에서 로그인 지원도 허용하면, 다음부터 보호자가 학생 이름을 골라 로그인할 수 있습니다. 로그아웃 후에도 허용한 이 Chrome 기기에서 작동합니다. 지원 해제로 언제든 중지할 수 있습니다. Chrome이 꺼져 있거나 기기가 잠자기 상태면 다시 켠 뒤 요청을 확인합니다.</p>
 <p id="remote-device-status" role="status" aria-atomic="true"></p><button id="remote-device-disable" type="button" hidden>이 기기의 보호자 로그인 지원 해제</button></section>''' if role=='student' else ''
@@ -137,8 +136,8 @@ def build(server='http://127.0.0.1:8770', output=None):
 {account_sections}
 <div id="workspace" hidden>{workspace}</div>
 {content_close}
-<details><summary>키보드 사용 안내</summary><p>{keyboard_help}</p></details>
-</main><footer><p>분리 개발 버전 {VERSION} · 기존 웹도 계속 이용할 수 있습니다.</p></footer></body></html>
+
+</main><footer><p>Sullivan AI · {VERSION}</p></footer></body></html>
 '''
         (target / 'index.html').write_text(html)
         print(target)

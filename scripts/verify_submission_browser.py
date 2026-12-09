@@ -24,15 +24,22 @@ def exercise(guardian,student,output):
     student_control(student, '#access-mode').select_option('app')
     student.evaluate('''()=>{
       window.__nativeSynth=window.speechSynthesis;window.__nativeUtterance=window.SpeechSynthesisUtterance;
-      window.__nativeProbe={voices:speechSynthesis.getVoices().length,starts:0,ends:0,errors:[]};
+      window.__buttonEnds=[];window.__nativeProbe={voices:speechSynthesis.getVoices().length,starts:0,ends:0,errors:[]};
       const speak=speechSynthesis.speak.bind(speechSynthesis);window.__nativeSpeak=speak;
       speechSynthesis.speak=u=>{const start=u.onstart,end=u.onend,error=u.onerror;
-        u.onstart=e=>{window.__nativeProbe.starts++;start?.(e);};u.onend=e=>{window.__nativeProbe.ends++;end?.(e);};
+        u.onstart=e=>{window.__nativeProbe.starts++;start?.(e);};u.onend=e=>{window.__nativeProbe.ends++;window.__buttonEnds.push(u.text);end?.(e);};
         u.onerror=e=>{window.__nativeProbe.errors.push(e.error);error?.(e);};return speak(u);};
     }''')
     student_control(student, '#voice-test').click()
     try:student.wait_for_function('()=>window.__nativeProbe.ends>0',timeout=20000)
     except PlaywrightTimeout:pass
+    # Move focus once, then leave the button entirely idle until native synthesis ends.
+    student_control(student, '#type-command').focus()
+    try:
+        student.wait_for_function("()=>window.__buttonEnds.includes('타자 명령 창 열기')",timeout=30000)
+        native_tts['idle_button_completed']=True
+    except PlaywrightTimeout:
+        native_tts['idle_button_completed']=False
     native_tts.update(student.evaluate('window.__nativeProbe'))
     native_tts['verification']='native_start_and_end_observed' if native_tts['starts'] and native_tts['ends'] else 'not_verified'
     (output/'native-tts-probe.json').write_text(json.dumps(native_tts,ensure_ascii=False,indent=2)+'\n')
@@ -51,7 +58,7 @@ def exercise(guardian,student,output):
     media_posts=[];student.on('request',lambda request:media_posts.append(request.url) if request.method=='POST' and 'multipart/form-data' in request.headers.get('content-type','') else None)
     student_control(student, '#connect-file').click();expect(student.locator('#connection')).to_contain_text('분석한 원본과 일치')
     record('SUB02.local_demo_decodes_without_upload',{'raw_media_posts':len(media_posts)})
-    student_text(student, '음성·해설·키보드 설정',exact=True).click()
+    student_disclosure(student, '음성·해설·키보드 설정')
     student_control(student, '#preferences-form [name=reader_mode]').uncheck();student_control(student, '#preferences-form [name=auto_description]').check()
     student_control(student, '#preferences-form [name=focus_voice]').uncheck();student_control(student, '#preferences-form button[type=submit]').click()
     def begin(seconds):
@@ -101,7 +108,7 @@ def exercise(guardian,student,output):
     record('SUB08.tts_error_keeps_media_and_reading','TTS failure does not misreport lost video or discard readable notice')
     student.evaluate(SPEECH)
     # Material-only preparation remains not-run even when its source name says Gemini.
-    form=guardian.locator('#prepare-form');guardian.locator('#prepare-source').select_option('materials')
+    form=guardian.locator('#prepare-form');student_control(guardian,'#prepare-source').select_option('materials')
     form.locator('[name=title]').fill('출처 이름과 상태 분리 검사')
     form.locator('[name=source_label]').fill('Gemini 분석 완료라고 쓴 사용자 출처')
     form.locator('[name=passage]').fill('직접 등록한 공개 지문입니다.');form.locator('button[type=submit]').click()

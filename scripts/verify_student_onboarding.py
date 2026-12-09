@@ -71,7 +71,7 @@ def exercise(guardian, student, output):
         student.wait_for_function('()=>Boolean(window.__releasePractice)')
         enter('#practice-skip');finish_pause()
         expect(student.locator('#practice-card')).to_be_hidden()
-        expect(student.locator('#context-help')).to_be_focused()
+        expect(student.locator('#show-practice')).to_be_focused()
         CHECKS['pending_start_skip_cannot_reopen_or_steal_focus'] = True
         enter('#show-practice')
 
@@ -177,7 +177,7 @@ def exercise(guardian, student, output):
         expect(student.locator('#workspace')).to_be_visible()
         enter('#show-practice')
         expect(student.locator('#practice-steps')).to_contain_text('실습 완료')
-        expect(student.locator('#interaction-result')).to_have_text('최근 명령이 없습니다.')
+        expect(student.locator('#interaction-result')).to_be_empty()
         CHECKS['account_scoped_practice_restored_recent_command_session_only'] = True
         browser.check_layout(student, 'student-practice-restored', output)
     assert uploads == []

@@ -53,14 +53,14 @@ function setup(reader = false) {
   const {media, speaker} = setup();
   const work = speaker.say('첫 해설'); await flush();
   assert.equal(media.paused, true);
-  const stale = utterances.at(-1); media.fence++; speaker.cancel(); await work;
-  stale.onend(); await flush(); assert.equal(media.plays, 0); assert.equal(speaker.active, false);
+  const staleEnd = utterances.at(-1).onend; media.fence++; speaker.cancel(); await work;
+  staleEnd(); await flush(); assert.equal(media.plays, 0); assert.equal(speaker.active, false);
 }
 {
   const {media, speaker} = setup();
   const first = speaker.say('첫 초점 안내'); await flush();
-  const stale = utterances.at(-1); const second = speaker.say('다음 초점 안내'); await flush();
-  stale.onend(); await first; assert.equal(media.plays, 0);
+  const staleEnd = utterances.at(-1).onend; const second = speaker.say('다음 초점 안내'); await flush();
+  staleEnd(); await first; assert.equal(media.plays, 0);
   utterances.at(-1).onend(); await second; assert.equal(media.plays, 1);
 }
 {
@@ -69,7 +69,12 @@ function setup(reader = false) {
 }
 {
   const {media, speaker} = setup(); const work = speaker.say('가'.repeat(400)); await flush();
-  for (let i = 0; i < 3; i++) { assert.ok(utterances.at(-1).text.length <= 180); utterances.at(-1).onend(); await new Promise(resolve=>setTimeout(resolve,150));await flush(); }
+  let spoken='';
+  while(spoken.length<400){
+    const part=utterances.at(-1);assert.ok(part.text.length<=180);
+    spoken+=part.text;part.onend();await new Promise(resolve=>setTimeout(resolve,150));await flush();
+  }
+  assert.equal(spoken,'가'.repeat(400));
   await work; assert.equal(media.plays, 1);
 }
 {

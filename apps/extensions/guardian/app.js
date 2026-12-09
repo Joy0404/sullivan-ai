@@ -1,3 +1,4 @@
+import {PanelScreens} from './screens.js';
 import {request, signIn} from './client.js';
 import {$, node, button, bindForm, status, task, boot} from './ui.js';
 import {analysisLabel} from './analysis-status.js';
@@ -74,11 +75,11 @@ function renderSteps() {
   if ($('next-step').textContent !== message) $('next-step').textContent = message;
 }
 
-$('setup-connect').addEventListener('click', () => $('create-pair-code').focus());
+$('setup-connect').addEventListener('click', () => screens.focus($('create-pair-code')));
 $('setup-sample-action').addEventListener('click', () => {
-  if (students.length) $('student-choice').focus();
+  if (students.length) screens.focus($('student-choice'));
   else {
-    $('connections-title').focus();
+    screens.focus($('connections-title'));
     status('먼저 학생과 연결하세요. 학생이 학생용 확장에서 연결에 동의한 뒤 목록을 새로고침하세요.');
   }
 });
@@ -100,7 +101,7 @@ async function refresh() {
   $('students').replaceChildren(...students.map(s => node('li', `${s.name} (${s.username})`)));
   if (!students.length) $('students').append(node('li', '아직 연결된 학생이 없습니다. 일회용 코드를 전달하고 학생용 확장에서 연결에 동의한 뒤 목록을 새로고침하세요.'));
   options('student-choice'); options('manage-student'); options('remote-student'); choices('publish-students');
-  if(!students.length&&['remote-student','remote-login-start','remote-login-refresh','remote-login-stop'].includes(document.activeElement?.id))$('connections-title').focus();
+  if(!students.length&&['remote-student','remote-login-start','remote-login-refresh','remote-login-stop'].includes(document.activeElement?.id))screens.focus($('connections-title'));
   $('remote-student').disabled=!students.length;
   for(const id of ['remote-login-start','remote-login-refresh','remote-login-stop'])$(id).disabled=!students.length;
   await refreshRemoteLogin();
@@ -112,7 +113,7 @@ async function refresh() {
       button(`${l.title} 배정 수정`, () => edit(l.id)));
     if (!l.ready && l.students.length) item.append(button(`${l.title} 학생에게 공개`, async () => {
       await request(`/local/lectures/${l.id}/ready`, {method: 'PUT'}); await refresh();
-      $('lectures-title').focus(); status('강의를 학생에게 공개했습니다.');
+      screens.focus($('lectures-title')); status('강의를 학생에게 공개했습니다.');
     }));
     return item;
   }));
@@ -158,7 +159,7 @@ function renderPreparations() {
           form.elements.source.value = job.source_kind === 'video' ? 'video' : job.source_kind === 'local' ? 'local' : job.source_kind === 'link' ? 'link' : 'materials';
           $('prepare-rights').checked = false; $('prepare-consent').checked = false;
           $('prepare-video').value = ''; $('material-files').value = '';
-          clearMaterialValidation();syncSource();prepareStep=0;prepareStepView();form.elements.title.focus();
+          clearMaterialValidation();syncSource();prepareStep=0;prepareStepView();screens.focus(form.elements.title);
           status('자료와 동의를 다시 선택한 뒤 준비를 시작하세요. 이전 요청을 자동 재실행하지 않습니다.');
         }) : null;
     if (action) { action.dataset.job = job.id; item.append(action); }
@@ -208,7 +209,9 @@ async function openPreparation(id) {
   choices('publish-students', []);
   $('publish-form').reset();
   $('prepared-detail').hidden = false;
-  if(focus===guardianInteraction||document.activeElement===document.body)$('prepared-title').focus();
+  screens.disclosures(box);
+  screens.render();
+  if(focus===guardianInteraction||document.activeElement===document.body)screens.focus($('prepared-title'));
   else status(`${job.title} 준비 결과를 열었습니다. ${analysisLabel(job.analysis_status)}.`);
 }
 
@@ -328,7 +331,7 @@ bindForm('prepare-form', async () => {
   }
   jobStates.set(result.id, result.state);
   await refreshPreparations();
-  $('preparations-title').focus();
+  screens.focus($('preparations-title'));
   status(`${result.title} 준비를 접수했습니다. 상태 새로고침으로 진행을 확인할 수 있습니다.`);
 });
 bindForm('publish-form', async () => {
@@ -336,7 +339,7 @@ bindForm('publish-form', async () => {
   const form = $('publish-form');
   const result = await request(`${api}/preparations/${preparation.id}/publish`, {method: 'POST',
     body: {students: selection('publish-students'), chat_consent: form.elements.chat_consent.checked}});
-  await refresh(); $('lectures-title').focus();
+  await refresh(); screens.focus($('lectures-title'));
   status(result.already_published ? '이미 배정한 자료입니다. 강의 목록에서 수정할 수 있습니다.' : '확인한 자료를 학생에게 배정했습니다.');
 });
 
@@ -347,7 +350,7 @@ function edit(id,{focus=true}={}) {
   $('edit-form').elements.title.value = editing.title; $('edit-form').elements.subject.value = editing.subject;
   choices('edit-students', editing.students);
   $('withdraw').disabled = !editing.students.length;
-  $('withdraw-confirm').hidden = true;$('delete-confirm').hidden=true; $('edit-panel').hidden = false; if(focus)$('edit-title').focus();
+  $('withdraw-confirm').hidden = true;$('delete-confirm').hidden=true; $('edit-panel').hidden = false; if(focus)screens.focus($('edit-title'));
 }
 $('edit-panel').addEventListener('focusin',()=>editRevision++);
 $('edit-form').addEventListener('input',()=>editRevision++);
@@ -356,7 +359,7 @@ $('delete-no').addEventListener('click',()=>{$('delete-confirm').hidden=true;$('
 $('delete-yes').addEventListener('click',()=>task($('delete-yes'),async()=>{
   if(!editing)throw new Error('삭제할 강의를 선택하세요.');const selected=editing;
   await request(`/local/lectures/${selected.id}`,{method:'DELETE'});
-  if(editing===selected){editing=null;$('edit-panel').hidden=true;$('delete-confirm').hidden=true;$('lectures-title').focus();}
+  if(editing===selected){editing=null;$('edit-panel').hidden=true;$('delete-confirm').hidden=true;screens.focus($('lectures-title'));}
   await refresh();status('강의와 해당 배정·학습 기록을 삭제했습니다.');
 }));
 bindForm('edit-form', async ({title, subject}) => {
@@ -403,7 +406,7 @@ async function management(studentId = $('manage-student').value, focus = true) {
   $('progress-summary').replaceChildren(...summary.lectures.map(l => node('li', `${l.title}: ${Math.floor(l.position_ms / 1000)}초, 북마크 ${l.bookmark_count}개, 밑줄 ${l.underlined_count}개, 메모 ${l.note_count}개${l.updated_at ? `, 마지막 저장 ${new Date(l.updated_at).toLocaleString('ko-KR')}` : ', 아직 학습 기록 없음'}`)));
   if (!summary.lectures.length) $('progress-summary').append(node('li', '배정한 강의가 없습니다.'));
   renderOrder(); $('management-detail').hidden = false;
-  if (focus) $('management-detail-title').focus();
+  if (focus) screens.focus($('management-detail-title'));
 }
 function renderOrder(focusId = null) {
   $('lecture-order').replaceChildren(...order.map((id, index) => {
@@ -445,7 +448,7 @@ bindForm('student-form', async credentials => {
   await request('/local/students', {method: 'POST', body: credentials});
   $('student-form').reset();
   await refresh();
-  $('student-choice').focus();
+  screens.focus($('student-choice'));
   status('로컬 시험용 학생 계정을 만들었습니다. 학생용 확장에서 로그인할 수 있습니다. 운영 연결은 학생이 일회용 코드를 확인하고 동의하는 절차를 사용하세요.');
 });
 bindForm('assign-form', async ({student, sample}) => {
@@ -500,11 +503,11 @@ $('remote-login-stop').addEventListener('click',()=>task($('remote-login-stop'),
 $('create-pair-code').addEventListener('click',()=>task($('create-pair-code'),async()=>{
   const result=await request(`${api}/connections/code`,{method:'POST'});$('pair-code').value=result.code;$('pair-code').focus();$('pair-code').select();status('10분 동안 한 번 사용할 연결 코드를 만들었습니다. 학생이 직접 확인하고 연결해야 합니다.');
 }));
-$('guardian-unlink-no').addEventListener('click',()=>{unlinking=null;$('guardian-unlink-confirm').hidden=true;$('connections-title').focus();});
+$('guardian-unlink-no').addEventListener('click',()=>{unlinking=null;$('guardian-unlink-confirm').hidden=true;screens.focus($('connections-title'));});
 $('guardian-unlink-yes').addEventListener('click',()=>task($('guardian-unlink-yes'),async()=>{
   if(!unlinking)throw new Error('연결 해제할 학생을 선택하세요.');
   await request(`${api}/connections/unlink`,{method:'POST',body:{student:unlinking,confirm:true}});
-  unlinking=null;$('connections-title').focus();$('guardian-unlink-confirm').hidden=true;await refresh();status('학생 연결과 배정을 해제했습니다. 학생 개인 기록은 보존했습니다.');
+  unlinking=null;screens.focus($('connections-title'));$('guardian-unlink-confirm').hidden=true;await refresh();status('학생 연결과 배정을 해제했습니다. 학생 개인 기록은 보존했습니다.');
 }));
 const resetConsent = () => { $('prepare-rights').checked = false; $('prepare-consent').checked = false; syncSource(); };
 $('prepare-source').addEventListener('change', resetConsent);
@@ -543,16 +546,32 @@ prepareForm.addEventListener('submit',event=>{
   if(prepareStep<2){event.preventDefault();event.stopImmediatePropagation();if(validPrepareStep(prepareStep)){prepareStep++;prepareStepView(true);}return;}
   for(let index=0;index<3;index++)if(!validPrepareStep(index)){event.preventDefault();event.stopImmediatePropagation();return;}
 },true);
+const workspace = $('workspace-title').parentElement;
+workspace.id = 'guardian-work';
+const screens = new PanelScreens(workspace);
+workspace.append($('account-controls'));
+for (const page of workspace.querySelectorAll(':scope > section')) screens.register(page);
+for (const id of ['prepared-detail','edit-panel','management-detail']) screens.register($(id), {automatic:false});
+screens.disclosures(workspace);
+screens.reset();
+workspace.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+  const target = $(link.hash.slice(1));
+  if (target) {event.preventDefault();screens.focus(target);}
+});
 const guardianEntry = await initializeGuardianEntry();
 const showUser = await boot(async () => {
   const capability=await request(`${api}/capabilities`);
-  $('student-form').closest('details').hidden=capability.production;
+  $('student-form').closest('section').hidden=capability.production;
+  screens.render();
   generation++; await refresh(); await refreshPreparations();
   clearInterval(poll);
   poll = setInterval(() => { if (!document.hidden) {if(remoteState&&['pending','issued'].includes(remoteState.state))refreshRemoteLogin().catch(()=>{});refreshPreparations().catch(error => {
     if (pollError !== error.message) { pollError = error.message; $('connection-status').textContent = error.message; }
   });} }, 5000);
 }, () => {
+  screens.reset();
   preparationGeneration++;resetPreview();
   guided=false;prepareStep=0;prepareForm.noValidate=false;prepareStepView();
   generation++;

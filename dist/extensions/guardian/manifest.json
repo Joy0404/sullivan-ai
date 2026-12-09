@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sullivan AI 보호자",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "description": "보호자 전용 분리 개발 버전: 독립 로그인과 강의 자료 연결",
   "minimum_chrome_version": "116",
   "permissions": [

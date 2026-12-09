@@ -38,7 +38,7 @@ class Packages(unittest.TestCase):
             self.assertTrue((guardian/'entry.js').is_file())
             self.assertFalse((student/'entry.js').exists())
             self.assertNotIn('guardian-guide', (student/'index.html').read_text())
-            self.assertEqual(len(list(student.iterdir())), 14 + len(STUDENT_MODULES) + len(LEARNING_MODULES))
+            self.assertEqual(len(list(student.iterdir())), 15 + len(STUDENT_MODULES) + len(LEARNING_MODULES))
             self.assertNotIn('media.js', {path.name for path in guardian.iterdir()})
             if shutil.which('node'):
                 for source in Path(output).rglob('*.js'):
